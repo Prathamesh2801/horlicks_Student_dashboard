@@ -292,7 +292,7 @@ export default function VisitPhotosPage() {
       <BottomBar>
         <p className="mb-1 text-center text-xs text-gray-600">
           {photos.normal.length} normal · {photos.headcount.length} headcount photos
-          {!draft?.photos.length && ' · add at least one photo'}
+          {!photos.headcount.length && ' · add at least 1 headcount photo'}
         </p>
         <p className="mb-2 flex items-center justify-center gap-1 text-center text-[11px] text-green-700">
           <MdCloudDone className="size-3.5" /> Saved on this phone. Works offline; you can close the app and continue later.
@@ -302,7 +302,7 @@ export default function VisitPhotosPage() {
           size="xl"
           className="w-full"
           onClick={() => setConfirm('submit')}
-          disabled={!draft?.photos.length || stillAdding}
+          disabled={!photos.headcount.length || stillAdding /* at least 1 headcount (AI) photo: every visit gets a student count */}
         >
           {stillAdding ? 'Adding photos…' : queued ? 'Upload now' : 'Submit & count students'}
         </Button>
@@ -321,11 +321,7 @@ export default function VisitPhotosPage() {
               : 'The photo will be removed from this visit.'}
         </p>
         {confirm === 'submit' && photos.headcount.length < 5 && (
-          <p className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800">
-            {photos.headcount.length
-              ? 'Tip: 5–6 class photos give a more accurate count.'
-              : 'No headcount photos: the AI won’t count students for this visit.'}
-          </p>
+          <p className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800">Tip: 5–6 class photos give a more accurate count.</p>
         )}
         <div className="mt-5 grid grid-cols-2 gap-2">
           <Button variant="secondary" onClick={() => setConfirm(null)}>

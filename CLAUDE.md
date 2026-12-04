@@ -126,7 +126,7 @@ Patterns to keep:
    - **Normal photos:** choose a category first, then take the photo.
      - The categories are Reporting, Collateral, Activity, Gratification, Sample Distribution and Closing.
      - Each photo is stamped with location, time, school and category, and its GPS meta is sent.
-   - **Headcount · AI:** 5–6 class photos.
+   - **Headcount · AI:** 5–6 class photos suggested; **at least 1 is required** to submit (normal photos are optional; the server only needs 1 photo in total).
    - **Upload button:** when the Admin's Settings switch is on, both tabs show **Take photo + Upload** (gallery). Off means camera only.
    - Student count and Collateral count are entered on the details form (step 1), not on the photos step.
 3. **Saving and upload:** drafts are saved on the phone, then the upload queue sends them. The AI count runs on the server in the background.
