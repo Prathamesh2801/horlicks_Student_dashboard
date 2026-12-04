@@ -130,6 +130,7 @@ Patterns to keep:
    - **Upload button:** when the Admin's Settings switch is on, both tabs show **Take photo + Upload** (gallery). Off means camera only.
    - Student count and Collateral count are entered on the details form (step 1), not on the photos step.
 3. **Saving and upload:** drafts are saved on the phone, then the upload queue sends them. The AI count runs on the server in the background.
+4. **Editing a draft:** until a visit is uploaded, **Edit details** on the photos page opens the same form pre-filled (`EditDraftPage.jsx`, route `/staff/drafts/:id/edit`). The original location and start time are kept. Saving puts the visit back to draft (out of the upload queue), so it must be submitted again. Photos already taken keep their stamp (old school name, if it was changed).
 
 **Admin** (desktop):
 - **Dashboard:** KPIs, district target card, visits by district chart, recent visits.

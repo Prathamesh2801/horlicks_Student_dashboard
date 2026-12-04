@@ -16,6 +16,7 @@ import TargetPage from '../pages/admin/TargetPage'
 import UsersPage from '../pages/admin/UsersPage'
 import VisitDetailPage from '../pages/admin/VisitDetailPage'
 import VisitsPage from '../pages/admin/VisitsPage'
+import EditDraftPage from '../pages/staff/EditDraftPage'
 import MyVisitsPage from '../pages/staff/MyVisitsPage'
 import NewVisitPage from '../pages/staff/NewVisitPage'
 import VisitPhotosPage from '../pages/staff/VisitPhotosPage'
@@ -35,6 +36,7 @@ export const router = createHashRouter([
       { index: true, element: <MyVisitsPage /> },
       { path: 'visits/new', element: <NewVisitPage /> },
       { path: 'drafts/:id', element: <VisitPhotosPage /> },
+      { path: 'drafts/:id/edit', element: <EditDraftPage /> },
       { path: 'visits/:id', element: <VisitSummaryPage /> },
     ],
   },

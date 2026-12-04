@@ -40,33 +40,41 @@ function LocationBox({ geo, onRetry }) {
 // Collateral count, POC name + contact, GPS. Lists come from the server (cached for offline use). Admin → Settings
 // turns POC name / Contact number on (shown and required) or off (not asked); every other field, including Student
 // count and Collateral count (server v1.28), is always required.
-export default function VisitDetailsForm({ onSubmit, submitting }) {
-  const [form, setForm] = useState({
-    date: todayISO(),
-    district: '',
-    village: '',
-    udise: '',
-    schoolName: '',
-    schoolType: '',
-    classCategory: '',
-    studentCount: '',
-    collateralCount: '',
-    pocName: '',
-    pocContact: '',
+// initial = a draft being edited: its values are filled in, and its location and start time are kept (not captured again).
+export default function VisitDetailsForm({ onSubmit, submitting, initial }) {
+  const editing = !!initial
+  const [form, setForm] = useState(() => {
+    const v = (k) => String(initial?.[k] ?? '')
+    return {
+      date: initial?.date ?? todayISO(),
+      district: initial?.district ?? initial?.city ?? '',
+      village: v('village'),
+      udise: v('udise'),
+      schoolName: v('schoolName'),
+      schoolType: v('schoolType'),
+      classCategory: v('classCategory'),
+      studentCount: v('studentCount'),
+      collateralCount: v('collateralCount'),
+      pocName: v('pocName'),
+      pocContact: v('pocContact'),
+    }
   })
-  // Visit Start Timestamp: when the form was opened (not when it's submitted).
-  const [startedAt] = useState(() => new Date().toISOString())
+  // Visit Start Timestamp: when the form was first opened (not when it's submitted).
+  const [startedAt] = useState(() => initial?.startedAt ?? new Date().toISOString())
   const [districts, setDistricts] = useState([])
   const [districtsError, setDistrictsError] = useState(null)
   const [fields, setFields] = useState(DEFAULT_SETTINGS) // admin on / off for poc_name and poc_contact
-  const geo = useGeolocation()
-  const { locate } = geo
+  const live = useGeolocation()
+  const { locate } = live
+  const geo = editing
+    ? { coords: { lat: initial.lat, lng: initial.lng, accuracy: initial.accuracy, capturedAt: initial.startedAt ?? initial.createdAt } }
+    : live
 
   useEffect(() => {
     getDistricts().then(setDistricts, (e) => setDistrictsError(e.message))
     getFormSettings().then((r) => setFields(r.settings))
-    locate().catch(() => {})
-  }, [locate])
+    if (!editing) locate().catch(() => {})
+  }, [locate, editing])
 
   const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }))
   const digits = (key, n) => (e) => setForm((f) => ({ ...f, [key]: e.target.value.replace(/\D/g, '').slice(0, n) }))
@@ -257,17 +265,19 @@ export default function VisitDetailsForm({ onSubmit, submitting }) {
           />
         )}
         <LocationBox geo={geo} onRetry={() => locate().catch(() => {})} />
-        <p className="text-xs text-gray-500">Location and time are saved automatically and can’t be typed in.</p>
+        <p className="text-xs text-gray-500">
+          {editing ? 'Location and time from when the visit was started. They don’t change.' : 'Location and time are saved automatically and can’t be typed in.'}
+        </p>
       </Card>
 
       <BottomBar>
         {missing.length > 0 && (
           <p className="mb-2 text-center text-xs text-gray-600">
-            To continue, fill or fix: <b className="text-red-600">{missing.join(', ')}</b>
+            {editing ? 'To save' : 'To continue'}, fill or fix: <b className="text-red-600">{missing.join(', ')}</b>
           </p>
         )}
         <Button type="submit" size="xl" className="w-full" disabled={!ready} loading={submitting}>
-          Continue to photos
+          {editing ? 'Save changes' : 'Continue to photos'}
         </Button>
       </BottomBar>
     </form>

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { motion } from 'framer-motion'
-import { MdCloudDone, MdCloudOff, MdDeleteOutline, MdErrorOutline, MdGroups, MdPhotoCamera, MdSchedule, MdUpload } from 'react-icons/md'
+import { MdCloudDone, MdCloudOff, MdDeleteOutline, MdEdit, MdErrorOutline, MdGroups, MdPhotoCamera, MdSchedule, MdUpload } from 'react-icons/md'
 import BottomBar from '../../components/common/BottomBar'
 import TopBar from '../../components/common/TopBar'
 import { Button, EmptyState, Modal, Spinner } from '../../components/ui'
@@ -194,6 +194,22 @@ export default function VisitPhotosPage() {
           </div>
         </div>
       )}
+
+      {/* Details can be changed until the visit is uploaded. */}
+      <Link
+        to={`/staff/drafts/${id}/edit`}
+        className="mb-3 flex items-center gap-3 rounded-xl bg-white p-3 ring-1 ring-gray-200 hover:bg-brand-50"
+      >
+        <div className="min-w-0 flex-1 text-sm">
+          <p className="truncate font-semibold">{draft?.schoolName}</p>
+          <p className="truncate text-xs text-gray-500">
+            {[draft?.district ?? draft?.city, draft?.village].filter(Boolean).join(' · ')}
+          </p>
+        </div>
+        <span className="flex items-center gap-1 text-sm font-semibold text-brand-700">
+          <MdEdit className="size-4" /> Edit details
+        </span>
+      </Link>
 
       <div role="tablist" aria-label="Photo type" className="grid grid-cols-2 gap-1 rounded-xl bg-gray-200/70 p-1">
         {PHOTO_TYPES.map((t) => {
