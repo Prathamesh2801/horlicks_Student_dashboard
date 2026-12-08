@@ -90,6 +90,8 @@ export default defineConfig({
         globPatterns: ["**/*.{js,css,html,svg,png,ico,woff2}"],
         globIgnores: otherBrands.map((id) => `brand/${id}/**`),
         navigateFallback: "index.html",
+        // Report PDFs and photos opened in a new tab are on the same domain (/API/...): let them load, not the app shell.
+        navigateFallbackDenylist: [/^\/api\//i, /\.php/i, /\.pdf/i],
         cleanupOutdatedCaches: true,
         runtimeCaching: [
           {

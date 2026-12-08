@@ -8,4 +8,5 @@ export const VISIT_SORT = {
   count: (v) => v.headcount,
   ai: (v) => v.aiFailed,
   review: (v) => v.review,
+  audit: (v) => v.audit?.status ?? 'none',
 }

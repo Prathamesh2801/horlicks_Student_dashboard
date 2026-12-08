@@ -58,24 +58,21 @@ export default function DashboardPage() {
       <TableToolbar table={table} hideSearch onRefresh={reload} refreshing={refreshing}>
         <PeriodFilter table={table} />
         <Select
-          className="w-[calc(50%-0.25rem)] sm:w-40"
-          aria-label="District"
+          label="District"
           placeholder="All districts"
           value={table.state.city}
           onChange={(e) => table.set({ city: e.target.value })}
           options={cities.map((c) => ({ value: c, label: c }))}
         />
         <Select
-          className="w-[calc(50%-0.25rem)] sm:w-40"
-          aria-label="Ground Team"
+          label="Ground Team"
           placeholder="All Ground Team"
           value={table.state.staff}
           onChange={(e) => table.set({ staff: e.target.value })}
           options={staff}
         />
         <Select
-          className="w-full sm:w-44"
-          aria-label="AI count"
+          label="AI count"
           placeholder="All AI results"
           value={table.state.ai}
           onChange={(e) => table.set({ ai: e.target.value })}

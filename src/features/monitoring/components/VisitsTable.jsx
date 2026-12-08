@@ -2,7 +2,7 @@ import { Link, useNavigate } from 'react-router'
 import { MdChevronRight } from 'react-icons/md'
 import { SortHeader } from '../../../components/table'
 import { Badge } from '../../../components/ui'
-import { REVIEW } from '../../../constants/visit'
+import { AUDIT, REVIEW } from '../../../constants/visit'
 import { formatDate, formatNumber, formatShortDate } from '../../../utils/format'
 
 function AiCount({ visit }) {
@@ -28,6 +28,21 @@ function AiBadge({ visit }) {
 
 const ReviewBadge = ({ visit }) => <Badge tone={REVIEW[visit.review]?.tone}>{REVIEW[visit.review]?.label}</Badge>
 
+// Auditor's verdict + remark (full remark on hover; the visit page shows it all).
+function AuditCell({ visit }) {
+  const a = AUDIT[visit.audit?.status ?? 'none']
+  return (
+    <>
+      <Badge tone={a.tone}>{a.label}</Badge>
+      {visit.audit?.remark && (
+        <span title={visit.audit.remark} className="mt-1 block max-w-[14rem] truncate text-xs text-gray-500">
+          {visit.audit.remark}
+        </span>
+      )}
+    </>
+  )
+}
+
 // Table on tablet/desktop, compact list on phones. Render inside a Card.
 // table (optional): useTableState() result, makes the headers sortable.
 export default function VisitsTable({ visits, table }) {
@@ -46,6 +61,7 @@ export default function VisitsTable({ visits, table }) {
             {h('Ground Team', 'staff', 'hidden px-3 py-3 lg:table-cell')}
             {h('Photos', 'photos', 'hidden px-3 py-3 xl:table-cell', true)}
             {h('Review', 'review')}
+            {h('Audit', 'audit')}
             {h('Students', 'count', undefined, true)}
             {h('AI', 'ai', undefined, true)}
             <th className="w-10" aria-hidden="true" />
@@ -69,6 +85,9 @@ export default function VisitsTable({ visits, table }) {
                 <ReviewBadge visit={v} />
               </td>
               <td className="px-3 py-3.5">
+                <AuditCell visit={v} />
+              </td>
+              <td className="px-3 py-3.5">
                 <AiCount visit={v} />
               </td>
               <td className="px-3 py-3.5">
@@ -89,7 +108,7 @@ export default function VisitsTable({ visits, table }) {
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-semibold">{v.schoolName}</p>
                 <p className="truncate text-xs text-gray-500">
-                  {v.cityName} · {formatDate(v.date)} · {v.staffName}
+                  {v.cityName} · {formatDate(v.date)} · {v.staffName} · {AUDIT[v.audit?.status ?? 'none'].label}
                 </p>
               </div>
               <div className="flex flex-col items-end gap-1 text-sm">

@@ -78,6 +78,21 @@ export default function ClientVisitDetailPage() {
           </Card>
         )}
       </div>
+      {/* Client and Auditor see only these visit details. */}
+      <Card className="p-5">
+        <h2 className="mb-3 font-bold">Visit details</h2>
+        <dl className="grid gap-4 sm:grid-cols-2">
+          {[
+            ['UDISE code', visit.udise],
+            ['Address', [visit.village, visit.district ?? visit.cityName].filter(Boolean).join(', ')],
+          ].map(([label, value]) => (
+            <div key={label}>
+              <dt className="text-xs font-medium text-gray-500">{label}</dt>
+              <dd className="mt-0.5 text-sm font-semibold text-gray-900">{value || '—'}</dd>
+            </div>
+          ))}
+        </dl>
+      </Card>
       <AuditCard visit={visit} canEdit={user.role === 'auditor'} />
       <section>
         <h2 className="mb-3 text-lg font-bold">Photos</h2>

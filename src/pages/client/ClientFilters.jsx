@@ -7,8 +7,7 @@ export default function ClientFilters({ table, cities, onRefresh, refreshing, se
     <TableToolbar table={table} hideSearch={!search} placeholder="Search school or district" onRefresh={onRefresh} refreshing={refreshing}>
       <PeriodFilter table={table} />
       <Select
-        className="w-full sm:w-44"
-        aria-label="District"
+        label="District"
         placeholder="All districts"
         value={table.state.city}
         onChange={(e) => table.set({ city: e.target.value })}

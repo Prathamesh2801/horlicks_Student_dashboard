@@ -26,12 +26,26 @@ export default function TableToolbar({ table, placeholder = 'Search', hideSearch
   }
   const value = draft ?? table.state.q
 
+  const refresh = onRefresh && (
+    <Button
+      variant="secondary"
+      onClick={onRefresh}
+      disabled={refreshing}
+      title="Refresh"
+      aria-label="Refresh"
+      className="shrink-0"
+    >
+      <MdRefresh className={`size-5 ${refreshing ? 'animate-spin' : ''}`} />
+      <span className={hideSearch ? '' : 'hidden sm:inline'}>Refresh</span>
+    </Button>
+  )
+
   return (
-    <div className="space-y-2">
-      <div className="flex flex-wrap items-center gap-2">
-        {!hideSearch && (
+    <div className="space-y-3 rounded-2xl border border-gray-200 bg-white p-3 sm:p-4">
+      {!hideSearch && (
+        <div className="flex items-center gap-2">
           <Input
-            className="min-w-0 flex-[1_1_14rem]"
+            className="min-w-0 flex-1"
             icon={MdSearch}
             type="search"
             enterKeyHint="search"
@@ -52,25 +66,16 @@ export default function TableToolbar({ table, placeholder = 'Search', hideSearch
               )
             }
           />
-        )}
-        {onRefresh && (
-          <Button
-            variant="secondary"
-            onClick={onRefresh}
-            disabled={refreshing}
-            title="Refresh"
-            aria-label="Refresh"
-            className="shrink-0 sm:order-last"
-          >
-            <MdRefresh className={`size-5 ${refreshing ? 'animate-spin' : ''}`} />
-            <span className="hidden sm:inline">Refresh</span>
-          </Button>
-        )}
-        {/* phones: filters on their own row; larger screens: inline */}
-        <div className="flex w-full flex-wrap gap-2 sm:contents">{children}</div>
+          {refresh}
+        </div>
+      )}
+      {/* Filters: an even grid, one labelled field per cell (2 columns on phones, up to 6 on wide screens). */}
+      <div className="grid grid-cols-2 items-end gap-x-3 gap-y-2.5 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 [&_label]:mb-1 [&_label]:block [&_label]:text-xs [&_label]:font-medium [&_label]:text-gray-500">
+        {children}
+        {hideSearch && refresh}
       </div>
       {(table.isFiltered || sortOptions) && (
-        <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className={`flex flex-wrap items-center justify-between gap-2 border-t border-gray-100 pt-3 ${table.isFiltered ? '' : 'md:hidden'}`}>
           {table.isFiltered ? (
             <button
               type="button"
@@ -88,7 +93,7 @@ export default function TableToolbar({ table, placeholder = 'Search', hideSearch
           )}
           {sortOptions && (
             <Select
-              className="md:hidden"
+              className="ml-auto w-44 md:hidden"
               aria-label="Sort by"
               value={table.state.sort}
               onChange={(e) => table.set({ sort: e.target.value })}

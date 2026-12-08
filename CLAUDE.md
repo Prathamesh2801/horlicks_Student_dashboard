@@ -49,6 +49,7 @@ Everything is in `src/config/config.js` and `src/config/brand.js`.
   - Import the logo through the `@brand-logo.svg` / `@brand-logo-white.svg` alias.
   - Other brands' icon folders are deleted from `dist/`.
 - The PWA uses `registerType: "prompt"`, so a new build only loads after the user taps Reload. This keeps a visit in progress safe. Keep it that way.
+- `navigateFallbackDenylist` (`/^\/api\//i`, `.php`, `.pdf`) stops the service worker answering report PDF links and photos opened in a new tab (same domain, under `/API/`) with the app shell, which showed a blank page.
 
 ## Server API
 
@@ -134,7 +135,8 @@ Patterns to keep:
 
 **Admin** (desktop):
 - **Dashboard:** KPIs, district target card, visits by district chart, recent visits.
-- **Visits:** filters, Approve, and Excel/CSV export.
+- **Visits:** filters (incl. Audit), Approve, and Excel/CSV export. The table has an Audit column (status + remark).
+- **Filter bar** (`TableToolbar`, shared by every list page): search + Refresh, then a grid of labelled filters (2 columns on phones, up to 6 on wide screens). Filter selects use `label=`, not a fixed width.
 - **Visit detail:**
   - HeadcountSummary
   - **Admin controls:** 3 counts (Unique students, Student count, Collateral Count), with change history and no reason field
@@ -143,7 +145,7 @@ Patterns to keep:
   - Per photo: Show / ★ Best
 - **Other pages:** Map, Users, Target (per district), Reports (PDF, "Client version" by default, or "Internal"), Settings (3 switches: POC name, Contact number, Upload button).
 
-**Client:** read only, **approved visits only**, with no POC and no Ground Team data. Pages: Overview (KPIs, target by district, trend, charts), Visits (with Audit column and filter), Map, and Visit detail.
+**Client:** read only, **approved visits only**, with no POC and no Ground Team data. Pages: Overview (KPIs, target by district, trend, charts), Visits (with Audit column and filter), Map, and Visit detail. The visit detail's "Visit details" card shows only UDISE code and Address (village, district).
 
 **Auditor:** the client view, plus Approve / Reject on each visit's audit.
 - A remark is required to reject.

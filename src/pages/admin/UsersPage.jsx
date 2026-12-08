@@ -121,16 +121,14 @@ export default function UsersPage() {
 
       <TableToolbar table={table} placeholder="Search name or username" onRefresh={reload} refreshing={refreshing} sortOptions={SORT_OPTIONS}>
         <Select
-          className="w-[calc(50%-0.25rem)] sm:w-36"
-          aria-label="Role"
+          label="Role"
           placeholder="All roles"
           value={table.state.role}
           onChange={(e) => table.set({ role: e.target.value })}
           options={ROLE_FILTERS}
         />
         <Select
-          className="w-[calc(50%-0.25rem)] sm:w-40"
-          aria-label="Status"
+          label="Status"
           placeholder="All statuses"
           value={table.state.status}
           onChange={(e) => table.set({ status: e.target.value })}

@@ -45,8 +45,7 @@ export default function ClientVisitsPage() {
       />
       <ClientFilters table={table} cities={cities} onRefresh={reload} refreshing={refreshing} search>
         <Select
-          className="w-full sm:w-44"
-          aria-label="Audit"
+          label="Audit"
           placeholder="All audits"
           value={table.state.audit}
           onChange={(e) => table.set({ audit: e.target.value })}

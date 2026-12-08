@@ -5,7 +5,7 @@ import ExportMenu from '../../components/common/ExportMenu'
 import PageHeader from '../../components/common/PageHeader'
 import { LoadError, NoResults, Pagination, PeriodFilter, RefreshBar, StaleBanner, TableSkeleton, TableToolbar, useTableState } from '../../components/table'
 import { Button, Card, Select } from '../../components/ui'
-import { periodRange, REVIEW, REVIEW_FILTERS } from '../../constants/visit'
+import { AUDIT_FILTERS, periodRange, REVIEW, REVIEW_FILTERS } from '../../constants/visit'
 import { AI_FILTERS, photoRows, staffOptions, VISIT_FILTERS, VISIT_SORT, visitMatches, visitRows, VisitsTable } from '../../features/monitoring'
 import { useAsync } from '../../hooks/useAsync'
 import { usePendingChanges } from '../../hooks/usePendingChanges'
@@ -21,6 +21,7 @@ const SORT_OPTIONS = [
   { value: 'city', label: 'District A–Z' },
   { value: 'staff', label: 'Ground Team A–Z' },
   { value: 'review', label: 'Review status' },
+  { value: 'audit', label: 'Audit status' },
 ]
 
 
@@ -96,8 +97,7 @@ export default function VisitsPage() {
 
       <TableToolbar table={table} placeholder="Search school, Ground Team, district or POC" onRefresh={reload} refreshing={refreshing} sortOptions={SORT_OPTIONS}>
         <Select
-          className="w-[calc(50%-0.25rem)] sm:w-40"
-          aria-label="District"
+          label="District"
           placeholder="All districts"
           value={table.state.city}
           onChange={(e) => table.set({ city: e.target.value })}
@@ -105,28 +105,32 @@ export default function VisitsPage() {
         />
         <PeriodFilter table={table} />
         <Select
-          className="w-[calc(50%-0.25rem)] sm:w-40"
-          aria-label="Ground Team"
+          label="Ground Team"
           placeholder="All Ground Team"
           value={table.state.staff}
           onChange={(e) => table.set({ staff: e.target.value })}
           options={staff}
         />
         <Select
-          className="w-[calc(50%-0.25rem)] sm:w-40"
-          aria-label="AI count"
+          label="AI count"
           placeholder="All AI results"
           value={table.state.ai}
           onChange={(e) => table.set({ ai: e.target.value })}
           options={AI_FILTERS}
         />
         <Select
-          className="w-[calc(50%-0.25rem)] sm:w-40"
-          aria-label="Review"
+          label="Review"
           placeholder="All reviews"
           value={table.state.review}
           onChange={(e) => table.set({ review: e.target.value })}
           options={REVIEW_FILTERS}
+        />
+        <Select
+          label="Audit"
+          placeholder="All audits"
+          value={table.state.audit}
+          onChange={(e) => table.set({ audit: e.target.value })}
+          options={AUDIT_FILTERS}
         />
       </TableToolbar>
 
