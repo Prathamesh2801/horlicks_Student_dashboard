@@ -7,7 +7,7 @@ import { Card, EmptyState, Spinner } from '../../components/ui'
 import { clientVisitPhotos, PhotoGallery } from '../../features/monitoring'
 import { useAuth } from '../../features/auth'
 import { AuditCard, useVisit } from '../../features/visits'
-import { formatDate, formatNumber } from '../../utils/format'
+import { formatDate, formatNumber, mapUrl } from '../../utils/format'
 
 // One school visit for the client: students reached, location and the photos shared with them (★ Best first).
 // Never shown: Ground Team name, POC, faces incl. repeats, AI or review details. Auditors also audit the visit here.
@@ -72,9 +72,14 @@ export default function ClientVisitDetailPage() {
                 pathOptions={{ color: '#fff', weight: 3, fillColor: '#d7262e', fillOpacity: 1 }}
               />
             </MapContainer>
-            <p className="flex items-center gap-1 px-4 py-2 text-xs font-semibold text-gray-700">
-              <MdLocationOn className="size-4 text-gray-500" /> {visit.cityName}
-            </p>
+            <div className="flex items-center justify-between gap-2 px-4 py-2 text-xs font-semibold">
+              <span className="flex items-center gap-1 text-gray-700">
+                <MdLocationOn className="size-4 text-gray-500" /> {visit.cityName}
+              </span>
+              <a href={mapUrl(visit.lat, visit.lng)} target="_blank" rel="noreferrer" className="text-brand-700 hover:underline">
+                Open in map →
+              </a>
+            </div>
           </Card>
         )}
       </div>
