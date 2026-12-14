@@ -58,6 +58,7 @@ export default function VisitsTable({ visits, table }) {
             {h('Date', 'date', 'px-5 py-3', true)}
             {h('School', 'school')}
             {h('District', 'city')}
+            {h('Class', 'class')}
             {h('Ground Team', 'staff', 'hidden px-3 py-3 lg:table-cell')}
             {h('Photos', 'photos', 'hidden px-3 py-3 xl:table-cell', true)}
             {h('Review', 'review')}
@@ -91,6 +92,7 @@ export default function VisitsTable({ visits, table }) {
                 )}
               </td>
               <td className="px-3 py-3.5 text-gray-700">{v.cityName}</td>
+              <td className="whitespace-nowrap px-3 py-3.5">{v.classCategory ? <Badge tone="brand">{v.classCategory}</Badge> : '—'}</td>
               <td className="hidden px-3 py-3.5 text-gray-700 lg:table-cell">{v.staffName}</td>
               <td className="hidden px-3 py-3.5 text-gray-700 xl:table-cell">{v.photoCount}</td>
               <td className="px-3 py-3.5">
@@ -120,7 +122,8 @@ export default function VisitsTable({ visits, table }) {
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-semibold">{v.schoolName}</p>
                 <p className="truncate text-xs text-gray-500">
-                  {v.cityName} · {formatDate(v.date)} · {v.staffName} · {AUDIT[v.audit?.status ?? 'none'].label}
+                  {v.cityName} · {formatDate(v.date)}{v.classCategory && ` · Class ${v.classCategory}`} · {v.staffName} ·{' '}
+                  {AUDIT[v.audit?.status ?? 'none'].label}
                 </p>
               </div>
               <div className="flex flex-col items-end gap-1 text-sm">

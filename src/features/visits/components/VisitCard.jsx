@@ -16,6 +16,7 @@ export default function VisitCard({ visit, to }) {
         <p className="truncate font-semibold">{visit.schoolName}</p>
         <p className="mt-0.5 text-xs text-gray-500">
           {visit.cityName} · {formatDate(visit.date)}
+          {visit.classCategory && ` · Class ${visit.classCategory}`}
         </p>
         <div className="mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-gray-600">
           <VisitStatusBadge status={visit.status} />

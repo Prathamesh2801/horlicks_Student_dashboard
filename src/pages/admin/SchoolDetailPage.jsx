@@ -32,9 +32,12 @@ function ClientVisitList({ visits }) {
           <li key={v.id}>
             <Link to={`/client/visits/${v.id}`} className="flex items-center gap-3 px-4 py-3 hover:bg-brand-50">
               <div className="min-w-0 flex-1">
-                <p className="text-sm font-semibold">{formatDate(v.date)}</p>
+                <p className="flex items-center gap-2 text-sm font-semibold">
+                  {formatDate(v.date)}
+                  {v.classCategory && <Badge tone="brand">Class {v.classCategory}</Badge>}
+                </p>
                 <p className="truncate text-xs text-gray-500">
-                  {v.classCategory ? `Class ${v.classCategory} · ` : ''}Student count {formatNumber(v.studentCount)} · Unique students{' '}
+                  Student count {formatNumber(v.studentCount)} · Unique students{' '}
                   {formatNumber(v.headcount)}
                 </p>
               </div>

@@ -13,6 +13,7 @@ const SORT = {
   date: (v) => v.date,
   school: (v) => v.schoolName,
   city: (v) => v.cityName,
+  class: (v) => v.classCategory,
   count: (v) => v.headcount,
   photos: shownPhotos,
   audit: (v) => v.audit?.status ?? 'none',
@@ -25,7 +26,7 @@ export default function ClientVisitsPage() {
   const { data, error, loading, refreshing, reload, table, cities } = useClientVisits({
     defaultSort: '-date',
     sortValue: SORT,
-    searchText: (v) => `${v.schoolName} ${v.cityName}`,
+    searchText: (v) => `${v.schoolName} ${v.cityName} ${v.classCategory ?? ''}`,
     filters: { ...CLIENT_FILTERS, audit: '' },
     matches: (v, s) => !s.audit || auditOf(v) === s.audit,
   })
@@ -84,6 +85,7 @@ export default function ClientVisitsPage() {
                     {h('Date', 'date', 'px-5 py-3', true)}
                     {h('School', 'school')}
                     {h('District', 'city')}
+                    {h('Class', 'class')}
                     {h('Students', 'count', undefined, true)}
                     {h('Photos', 'photos', undefined, true)}
                     {h('Audit', 'audit')}
@@ -102,6 +104,7 @@ export default function ClientVisitsPage() {
                       <td className="whitespace-nowrap px-5 py-3.5 text-gray-700">{formatShortDate(v.date)}</td>
                       <td className="px-3 py-3.5 font-semibold">{v.schoolName}</td>
                       <td className="px-3 py-3.5 text-gray-700">{v.cityName}</td>
+                      <td className="whitespace-nowrap px-3 py-3.5">{v.classCategory ? <Badge tone="brand">{v.classCategory}</Badge> : '—'}</td>
                       <td className="px-3 py-3.5 font-bold">{formatNumber(v.headcount)}</td>
                       <td className="px-3 py-3.5 text-gray-700">{shownPhotos(v)}</td>
                       <td className="px-3 py-3.5">
@@ -121,7 +124,7 @@ export default function ClientVisitsPage() {
                       <div className="min-w-0 flex-1">
                         <p className="truncate text-sm font-semibold">{v.schoolName}</p>
                         <p className="truncate text-xs text-gray-500">
-                          {v.cityName} · {formatDate(v.date)} · {shownPhotos(v)} photos · {AUDIT[auditOf(v)].label}
+                          {v.cityName} · {formatDate(v.date)}{v.classCategory && ` · Class ${v.classCategory}`} · {shownPhotos(v)} photos · {AUDIT[auditOf(v)].label}
                         </p>
                       </div>
                       <span className="text-sm font-bold">{formatNumber(v.headcount)}</span>
