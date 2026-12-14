@@ -127,5 +127,6 @@ export async function draftPhotoBlobs(draft) {
   return {
     normalPhotos: await Promise.all(draft.photos.filter((p) => p.type === 'normal').map(blob)),
     aiPhotos: await Promise.all(draft.photos.filter((p) => p.type === 'headcount').map(blob)),
+    commonPhotos: await Promise.all(draft.photos.filter((p) => p.type === 'common').map(blob)),
   }
 }

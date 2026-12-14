@@ -1,5 +1,5 @@
 import { api, fileUrl } from './client'
-import { CLASS_CATEGORIES, DISTRICTS } from '../../constants/visit'
+import { CLASS_CATEGORIES, COMMON_PHOTO_KEYS, DISTRICTS } from '../../constants/visit'
 import { notifyChange } from './pending.service'
 
 // Server: Staff/visit.php (see docs/SERVER_API.md → Staff · Visits)
@@ -52,6 +52,16 @@ function toVisit(v) {
     show: true,
     ai: { status: AI_FROM[p.AI_Status] ?? 'counting', count: p.Face_Count },
   }))
+  // Common school photos (v1.30): shared by every visit with this UDISE. show = Is_Approved, for the whole school.
+  const common = (v.Common_Photos ?? []).map((p) => ({
+    id: `c${p.Image_ID}`,
+    type: 'common',
+    url: photoUrl(p),
+    ...gps(p),
+    show: Boolean(p.Is_Approved),
+    category: p.Category ?? null,
+    visitId: p.Visit_ID == null ? null : String(p.Visit_ID), // the visit it was uploaded with (Admin / Staff only)
+  }))
   return {
     id: String(v.Visit_ID),
     date: v.Visit_Date,
@@ -74,6 +84,7 @@ function toVisit(v) {
     submittedAt: toDate(v.Created_AT),
     photos: [...normal, ...ai],
     photoCount: normal.length + ai.length,
+    commonPhotos: common, // not in photos / photoCount: they belong to the school
     // Main number: each child once, even when they're in several class photos (older visits: face total).
     headcount: v.Unique_Person_Count ?? v.Total_Face_Count ?? null,
     headcountManual: Boolean(v.Unique_Count_Manual), // an admin corrected the AI's number
@@ -163,6 +174,15 @@ export async function getVisit(id) {
   return toVisit(data.Data)
 }
 
+// A photo's *_meta (GPS + time when taken, IST): {"lat","lng","accuracy","taken_at"}
+const meta = (p) =>
+  JSON.stringify({
+    lat: p?.lat ?? null,
+    lng: p?.lng ?? null,
+    accuracy: p?.accuracy ?? null,
+    taken_at: p?.takenAt ? new Date(p.takenAt).toLocaleString('sv-SE', { timeZone: 'Asia/Kolkata' }) : null,
+  })
+
 // Uploads a whole visit at once (multipart). The server only queues the AI photos; their counts arrive a few
 // minutes later (aiCounting). onProgress(0..1) reports the upload.
 // Returns { visit, warnings }.
@@ -185,6 +205,7 @@ export async function createVisit(
     photos,
     normalPhotos,
     aiPhotos,
+    commonPhotos = [],
   },
   onProgress,
 ) {
@@ -211,13 +232,6 @@ export async function createVisit(
   // Normal photos go under their category: normal_photos[reporting][] … (same order as the draft's photos).
   // Each file is followed by its *_meta (GPS + time when taken), same order and category, e.g.
   // normal_photos[collateral][] + normal_photos_meta[collateral][] = {"lat","lng","accuracy","taken_at"}.
-  const meta = (p) =>
-    JSON.stringify({
-      lat: p?.lat ?? null,
-      lng: p?.lng ?? null,
-      accuracy: p?.accuracy ?? null,
-      taken_at: p?.takenAt ? new Date(p.takenAt).toLocaleString('sv-SE', { timeZone: 'Asia/Kolkata' }) : null,
-    })
   const normalMeta = (photos ?? []).filter((p) => p.type === 'normal')
   normalPhotos.forEach((blob, i) => {
     // Drafts from before categories have none; they go under Activity.
@@ -230,11 +244,36 @@ export async function createVisit(
     form.append('ai_photos[]', blob, `headcount-${i + 1}.jpg`)
     form.append('ai_photos_meta[]', meta(aiMeta[i]))
   })
+  // Common school photos (v1.30) need the UDISE code: left out if it was removed after they were taken.
+  const commonMeta = (photos ?? []).filter((p) => p.type === 'common')
+  if (udise)
+    commonPhotos.forEach((blob, i) => {
+      const key = COMMON_PHOTO_KEYS[commonMeta[i]?.category]
+      if (!key) return
+      form.append(`common_photos[${key}][]`, blob, `${key}-${i + 1}.jpg`)
+      form.append(`common_photos_meta[${key}][]`, meta(commonMeta[i]))
+    })
   const data = await api.post(VISITS, form, {
     timeout: 15 * 60 * 1000, // slow mobile uploads of up to 30 photos
     onUploadProgress: (e) => e.total && onProgress?.(e.loaded / e.total),
   })
   return { visit: toVisit(data.Data), warnings: data.Warnings ?? [] }
+}
+
+// Admin adds normal or common school photos to an uploaded visit (v1.29 / v1.30: POST with visit_id).
+// photos = [{ blob, lat, lng, takenAt }], all in one category. New photos start hidden from the client. Returns the server's warnings.
+export async function addPhotos(visitId, category, photos) {
+  const form = new FormData()
+  form.append('visit_id', String(visitId))
+  const field = COMMON_PHOTO_KEYS[category] ? 'common_photos' : 'normal_photos'
+  const key = COMMON_PHOTO_KEYS[category] ?? categoryKey(category)
+  photos.forEach((p, i) => {
+    form.append(`${field}[${key}][]`, p.blob, `${key}-admin-${i + 1}.jpg`)
+    form.append(`${field}_meta[${key}][]`, meta(p))
+  })
+  const data = await api.post(VISITS, form, { timeout: 5 * 60 * 1000 })
+  notifyChange()
+  return data.Warnings ?? []
 }
 
 // ---- admin review (PUT Staff/visit.php, admins only) ----
@@ -263,6 +302,12 @@ export async function setClientPhotos(visitId, showIds, bestIds) {
     approved_normal_photo_ids: showIds.map(photoNumber),
     best_normal_photo_ids: bestIds.map(photoNumber),
   })
+  notifyChange()
+}
+
+// Complete list of the school's common photos the client may see (v1.30). Shared: changes every visit of that school.
+export async function setClientCommonPhotos(visitId, showIds) {
+  await api.put(VISITS, { visit_id: Number(visitId), approved_common_image_ids: showIds.map(photoNumber) })
   notifyChange()
 }
 

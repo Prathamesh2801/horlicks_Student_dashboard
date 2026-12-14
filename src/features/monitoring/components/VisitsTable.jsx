@@ -77,7 +77,19 @@ export default function VisitsTable({ visits, table }) {
               className="cursor-pointer outline-none transition hover:bg-brand-50 focus-visible:bg-brand-50"
             >
               <td className="whitespace-nowrap px-5 py-3.5 text-gray-700">{formatShortDate(v.date)}</td>
-              <td className="px-3 py-3.5 font-semibold">{v.schoolName}</td>
+              <td className="px-3 py-3.5">
+                <span className="font-semibold">{v.schoolName}</span>
+                {v.udise && (
+                  <Link
+                    to={`/admin/schools/${encodeURIComponent(v.udise)}`}
+                    onClick={(e) => e.stopPropagation()}
+                    className="block text-xs text-brand-700 hover:underline"
+                    title="Open in School catalog"
+                  >
+                    UDISE {v.udise}
+                  </Link>
+                )}
+              </td>
               <td className="px-3 py-3.5 text-gray-700">{v.cityName}</td>
               <td className="hidden px-3 py-3.5 text-gray-700 lg:table-cell">{v.staffName}</td>
               <td className="hidden px-3 py-3.5 text-gray-700 xl:table-cell">{v.photoCount}</td>

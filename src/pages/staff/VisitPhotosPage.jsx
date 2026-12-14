@@ -5,7 +5,7 @@ import { MdCloudDone, MdCloudOff, MdDeleteOutline, MdEdit, MdErrorOutline, MdGro
 import BottomBar from '../../components/common/BottomBar'
 import TopBar from '../../components/common/TopBar'
 import { Button, EmptyState, Modal, Spinner } from '../../components/ui'
-import { MAX_PHOTOS, PHOTO_CATEGORIES, PHOTO_TYPES } from '../../constants/visit'
+import { COMMON_PHOTO_CATEGORIES, MAX_COMMON_PHOTOS, MAX_PHOTOS, PHOTO_CATEGORIES, PHOTO_TYPES } from '../../constants/visit'
 import { PhotoGrid, useDraft } from '../../features/visits'
 import { useGeolocation } from '../../hooks/useGeolocation'
 import { addPhoto, deleteDraft, deletePhoto, updateDraft } from '../../services/drafts/draftStore'
@@ -89,21 +89,28 @@ export default function VisitPhotosPage() {
     headcount: draft?.photos.filter((p) => p.type === 'headcount') ?? [],
   }
   const stillAdding = adding.normal + adding.headcount > 0
-  const max = MAX_PHOTOS[tab]
-  const full = photos[tab].length + adding[tab] >= max
-  const categoryOk = tab !== 'normal' || !!category // normal photos need a category before camera or upload
-  const kind = tab === 'normal' ? 'normal' : 'headcount'
+  // School photos (School Board, UDISE Code; v1.30) sit on the Normal tab but have their own type and limit, and need a UDISE code.
+  const schoolPhotos = !!draft?.udise
+  const common = tab === 'normal' && COMMON_PHOTO_CATEGORIES.includes(category)
+  const count = { normal: photos.normal.filter((p) => p.type !== 'common').length, headcount: photos.headcount.length }
+  const commonCount = photos.normal.length - count.normal
+  const used = common ? photos.normal.filter((p) => p.category === category).length : count[tab]
+  const max = common ? MAX_COMMON_PHOTOS : MAX_PHOTOS[tab]
+  const full = used + adding[tab] >= max
+  const categoryOk = tab !== 'normal' || (!!category && (schoolPhotos || !common)) // normal photos need a category before camera or upload
+  const kind = common ? category.replace(' Photo', '') : tab === 'normal' ? 'normal' : 'headcount'
 
   const handleFiles = async (e) => {
-    const room = max - photos[tab].length - adding[tab]
+    const room = max - used - adding[tab]
     const all = [...e.target.files]
     e.target.value = ''
     const files = all.slice(0, Math.max(0, room))
     setMessage(all.length > files.length ? `Maximum ${max} ${kind} photos per visit. ${all.length - files.length} not added.` : null)
     if (!files.length) return
-    const type = tab
-    const cat = type === 'normal' ? category : null
-    setAdding((u) => ({ ...u, [type]: u[type] + files.length }))
+    const tabNow = tab
+    const type = common ? 'common' : tab
+    const cat = tab === 'normal' ? category : null
+    setAdding((u) => ({ ...u, [tabNow]: u[tabNow] + files.length }))
     // Fall back to the visit's location if GPS is unavailable for this photo.
     const coords = await locate().catch(() => ({ lat: draft.lat, lng: draft.lng, accuracy: draft.accuracy, fromVisit: true }))
     for (const file of files) {
@@ -121,7 +128,7 @@ export default function VisitPhotosPage() {
       } catch (err) {
         setMessage(err.message)
       }
-      setAdding((u) => ({ ...u, [type]: u[type] - 1 }))
+      setAdding((u) => ({ ...u, [tabNow]: u[tabNow] - 1 }))
     }
   }
 
@@ -226,7 +233,7 @@ export default function VisitPhotosPage() {
               {t.value === 'headcount' && <MdGroups className={`size-4 ${active ? 'text-accent-600' : ''}`} />}
               {t.label}
               <span className={`rounded-full px-1.5 text-[11px] ${active ? 'bg-brand-700 text-white' : 'bg-gray-300/80 text-gray-700'}`}>
-                {photos[t.value].length}/{MAX_PHOTOS[t.value]}
+                {count[t.value]}/{MAX_PHOTOS[t.value]}
               </span>
             </button>
           )
@@ -237,10 +244,15 @@ export default function VisitPhotosPage() {
         <div className="mt-3">
           <p className="mb-2 text-sm font-semibold text-gray-800">1 · Choose the photo category</p>
           <div role="radiogroup" aria-label="Photo category" className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-            {PHOTO_CATEGORIES.map((c) => {
+            {[...PHOTO_CATEGORIES, ...(schoolPhotos ? COMMON_PHOTO_CATEGORIES : [])].map((c, i) => {
               const n = photos.normal.filter((p) => p.category === c).length
               const on = category === c
-              return (
+              return [
+                i === PHOTO_CATEGORIES.length && (
+                  <p key="school" className="col-span-full mt-1 text-xs font-semibold text-gray-600">
+                    School photos · optional, shared by every visit of this school
+                  </p>
+                ),
                 <button
                   key={c}
                   type="button"
@@ -251,8 +263,8 @@ export default function VisitPhotosPage() {
                 >
                   {c}
                   {n > 0 && <span className={`rounded-full px-1.5 text-[11px] ${on ? 'bg-white/25' : 'bg-gray-200'}`}>{n}</span>}
-                </button>
-              )
+                </button>,
+              ]
             })}
           </div>
           <p className="mb-1 mt-3 text-sm font-semibold text-gray-800">2 · {canUpload ? 'Take or upload the photo' : 'Take the photo'}</p>
@@ -281,7 +293,7 @@ export default function VisitPhotosPage() {
       <p className={`mt-1.5 text-right text-[11px] ${full ? 'font-semibold text-amber-700' : 'text-gray-500'}`}>
         {full && !adding[tab] && !message
           ? `Maximum reached: ${max} ${kind} photos. Delete one to add another.`
-          : `${photos[tab].length} / ${max} ${kind} photos`}
+          : `${used} / ${max} ${kind} photos`}
       </p>
       <input ref={cameraRef} type="file" accept="image/*" capture="environment" className="hidden" onChange={handleFiles} />
       <input ref={uploadRef} type="file" accept="image/*" multiple className="hidden" onChange={handleFiles} />
@@ -307,7 +319,7 @@ export default function VisitPhotosPage() {
 
       <BottomBar>
         <p className="mb-1 text-center text-xs text-gray-600">
-          {photos.normal.length} normal · {photos.headcount.length} headcount photos
+          {count.normal} normal · {photos.headcount.length} headcount{commonCount > 0 && ` · ${commonCount} school`} photos
           {!photos.headcount.length && ' · add at least 1 headcount photo'}
         </p>
         <p className="mb-2 flex items-center justify-center gap-1 text-center text-[11px] text-green-700">
@@ -331,7 +343,7 @@ export default function VisitPhotosPage() {
       >
         <p className="text-sm text-gray-600">
           {confirm === 'submit'
-            ? `${photos.normal.length} normal and ${photos.headcount.length} headcount photos will be uploaded and the AI will count the students. You can’t change the visit after it’s uploaded. No internet? It will upload by itself later.`
+            ? `${count.normal} normal${commonCount ? `, ${commonCount} school` : ''} and ${photos.headcount.length} headcount photos will be uploaded and the AI will count the students. You can’t change the visit after it’s uploaded. No internet? It will upload by itself later.`
             : confirm === 'discard'
               ? `The visit and its ${draft?.photos.length ?? 0} photos will be removed from this phone. This can’t be undone.`
               : 'The photo will be removed from this visit.'}

@@ -11,6 +11,8 @@ import ClientVisitsPage from '../pages/client/ClientVisitsPage'
 import DashboardPage from '../pages/admin/DashboardPage'
 import MapPage from '../pages/admin/MapPage'
 import ReportsPage from '../pages/admin/ReportsPage'
+import SchoolDetailPage from '../pages/admin/SchoolDetailPage'
+import SchoolsPage from '../pages/admin/SchoolsPage'
 import SettingsPage from '../pages/admin/SettingsPage'
 import TargetPage from '../pages/admin/TargetPage'
 import UsersPage from '../pages/admin/UsersPage'
@@ -51,6 +53,8 @@ export const router = createHashRouter([
       { index: true, element: <DashboardPage /> },
       { path: 'visits', element: <VisitsPage /> },
       { path: 'visits/:id', element: <VisitDetailPage /> },
+      { path: 'schools', element: <SchoolsPage /> },
+      { path: 'schools/:udise', element: <SchoolDetailPage /> },
       { path: 'map', element: <MapPage /> },
       { path: 'users', element: <UsersPage /> },
       { path: 'target', element: <TargetPage /> },

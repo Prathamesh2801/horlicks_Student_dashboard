@@ -1,6 +1,6 @@
 # Server API reference: Horlicks School Tribes API
 
-> **Saved copy** of the server team's docs, taken **18 Nov 2026** (API **v1.5.0**). The app now uses **v1.28.0**; what changed and what's still needed is at the end ("Connected in the app").
+> **Saved copy** of the server team's docs, taken **18 Nov 2026** (API **v1.5.0**). The app now uses **v1.30.0**; what changed and what's still needed is at the end ("Connected in the app").
 > Live, always-current version: <http://192.168.1.88/long_term_project/Horlicks_School_Tribes/API/>
 > (it also has a *Try it* console). If this copy and the live page differ, **the live page wins**: update this file.
 
@@ -457,7 +457,7 @@ New protected endpoints include `function.php` and call `verifyTokenAndGetData()
 - [x] ~~Excel / PPT export~~: Excel and CSV are made in the browser; reports are shared as links (no PDF / PPT).
 - [ ] Production: **HTTPS** + public domain for the API (needed for installing the app and for phones on mobile data).
 
-### Connected in the app (server v1.28.0, 28 Nov 2026)
+### Connected in the app (server v1.30.0, 14 Dec 2026)
 
 | Feature | Server | App |
 |---|---|---|
@@ -482,8 +482,10 @@ New protected endpoints include `function.php` and call `verifyTokenAndGetData()
 | Client-safe PDF (v1.24–1.25) | New PDF design (v1.24); `POST Report/report.php` with `"as_role": "Client"` from an Admin makes the client's version; reports return `View_As` | Reports page: "Client version" (default, to share) or "Internal (Admin)"; list shows which |
 | Targets: Approved only (v1.27) | `Done` (and Remaining, Percent_Done, Run_Rate, Needed_Rate, Projected_Finish_Date, Status) counts only **Approved** visits; `Waiting` = Pending visits in the same district and period (Admins only) | Admin, Client and Auditor see the same target numbers; admin target card shows "+ N waiting for review" |
 | Student count (v1.28) | `student_count` + `collateral_count` on `POST Staff/visit.php`; visits return `Student_Count` (+ `_Updated_By` / `_AT`); `PUT Admin/visit_count.php` accepts `student_count`; history `"Count": "Student_Count"`. Server default: optional | Ground Team form: **Student count** and **Collateral count** after Class category, always required in the app (client decision 28 Nov; no Admin switch). Admin controls: 3 counts (Unique students, Student count, Collateral Count) with history. Summary card and Excel show both |
+| Admin adds photos (v1.29) | `POST Staff/visit.php` with `visit_id` + `normal_photos[<key>][]` + `normal_photos_meta[<key>][]` (no AI photos); returns `Added_Photo_IDs`; new photos start unapproved | Admin visit detail: **Add photos** card. Category, Latitude/Longitude (prefilled with the visit's GPS) and Date and time taken (prefilled with the visit date + start time), all editable, then choose files. Photos are stamped like the Ground Team's and sent with that lat/lng and `taken_at`; the Admin ticks **Show** to let the client see them |
+| Common school photos (v1.30) | `common_photos[school_board][]` / `common_photos[udise_code][]` (+ `common_photos_meta[<key>][]`) on create and add-photos, need `udise`; `Common_Photos` on every visit (shared by all visits with that UDISE); `approved_common_image_ids` on PUT (complete list, school-wide) | Ground Team photos page: **School Board Photo** / **UDISE Code Photo** as an optional "School photos" group under the normal categories, only when the visit has a UDISE code (max 5 each, draft photo type `common`; left out on upload if the UDISE was removed). Admin: **School photos** card on the visit page with **Show** (school-wide, no ★), both categories in **Add photos**. **School catalog** page (`/admin/schools`): visits grouped by UDISE in the browser (no server school list), with visits, last visit, students, Board / UDISE photo ticks and a "School photos" filter; school page (`/admin/schools/:udise`) with the shared photos and all its visits. UDISE in the Visits table links there. Client / Auditor / Excel: not yet |
 
 ### Still needed from the server (for this app)
 
-Nothing at the moment (28 Nov 2026, v1.28.0).
+Nothing at the moment (14 Dec 2026, v1.30.0). Nice to have: a `udise` filter on `GET Staff/visit.php` (the School catalog now loads every visit).
 

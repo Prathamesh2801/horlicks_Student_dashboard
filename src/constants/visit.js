@@ -9,6 +9,12 @@ export const PHOTO_TYPES = [
 // Normal photos: the Ground Team picks one of these before taking the photo (client, 26 Nov).
 export const PHOTO_CATEGORIES = ['Reporting', 'Collateral', 'Activity', 'Gratification', 'Sample Distribution', 'Closing']
 
+// Common school photos (server v1.30): they belong to the school (its UDISE code), shared by every visit of it.
+// Label → upload key, as in the server's Options.Common_Photo_Category_Keys. Up to 5 of each per visit.
+export const COMMON_PHOTO_KEYS = { 'School Board Photo': 'school_board', 'UDISE Code Photo': 'udise_code' }
+export const COMMON_PHOTO_CATEGORIES = Object.keys(COMMON_PHOTO_KEYS)
+export const MAX_COMMON_PHOTOS = 5
+
 // Photos per visit, per type (client's rule). The server must allow the same (see docs/SERVER_API.md).
 export const MAX_PHOTOS = { normal: 20, headcount: 10 }
 

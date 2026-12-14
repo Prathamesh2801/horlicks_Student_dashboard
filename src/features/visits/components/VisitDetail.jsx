@@ -7,10 +7,12 @@ import HeadcountSummary from './HeadcountSummary'
 import PhotoGrid from './PhotoGrid'
 import AuditCard from './AuditCard'
 import CountCorrection from './CountCorrection'
+import AddPhotos from './AddPhotos'
 import ReviewCard from './ReviewCard'
 import { useState } from 'react'
+import { Link } from 'react-router'
 import { Button } from '../../../components/ui'
-import { retryAiCount, setClientPhotos } from '../../../services/api/visits.service'
+import { retryAiCount, setClientCommonPhotos, setClientPhotos } from '../../../services/api/visits.service'
 
 function Row({ label, children }) {
   return (
@@ -84,6 +86,13 @@ export default function VisitDetail({ visit, admin }) {
     } catch (err) {
       setFlagError(err.message)
     }
+  }
+  // School photos (v1.30): Show is shared by every visit of the school.
+  const common = visit.commonPhotos ?? []
+  const flagCommon = async (photo, { show }) => {
+    setFlagError(null)
+    const ids = common.filter((p) => (p.id === photo.id ? show : p.show)).map((p) => p.id)
+    await setClientCommonPhotos(visit.id, ids).catch((err) => setFlagError(err.message))
   }
   const [retrying, setRetrying] = useState(false)
   const retry = async () => {
@@ -175,6 +184,31 @@ export default function VisitDetail({ visit, admin }) {
     </section>
   )
 
+  const commonSection = visit.udise && (
+    <section>
+      <h2 className="mb-2 font-bold">
+        School photos ({common.length})
+        {admin && (
+          <span className="ml-1 text-sm font-normal text-gray-500">
+            · shared by every visit of this school · {common.filter((p) => p.show).length} shown to client ·{' '}
+            <Link to={`/admin/schools/${encodeURIComponent(visit.udise)}`} className="font-semibold text-brand-700 hover:underline">
+              School catalog →
+            </Link>
+          </span>
+        )}
+      </h2>
+      {common.length ? (
+        <PhotoGrid
+          photos={common}
+          onFlag={admin ? flagCommon : undefined}
+          className={admin ? 'grid-cols-3 sm:grid-cols-4 xl:grid-cols-6' : 'grid-cols-4'}
+        />
+      ) : (
+        <p className="text-sm text-gray-500">No School Board or UDISE Code photo yet.</p>
+      )}
+    </section>
+  )
+
   if (!admin)
     return (
       <div className="space-y-5">
@@ -182,6 +216,7 @@ export default function VisitDetail({ visit, admin }) {
         {headSection}
         {details}
         {normalSection}
+        {commonSection}
       </div>
     )
 
@@ -192,6 +227,8 @@ export default function VisitDetail({ visit, admin }) {
         <CountCorrection visit={visit} />
         {headSection}
         {normalSection}
+        {commonSection}
+        <AddPhotos key={visit.id} visit={visit} />
       </div>
       <div className="space-y-6">
         <ReviewCard visit={visit} />

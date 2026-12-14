@@ -27,7 +27,7 @@ function AiPill({ photo, editable }) {
   )
 }
 
-// Admin controls under a normal photo: "Show" to the client, ★ Best (first on the client visit page and in reports).
+// Admin controls under a normal or school photo: "Show" to the client, ★ Best (first on the client visit page and in reports).
 function Flags({ photo, onFlag }) {
   return (
     <div className="flex items-center justify-between px-2.5 py-2">
@@ -42,6 +42,7 @@ function Flags({ photo, onFlag }) {
         <span className="relative h-4 w-7 rounded-full bg-gray-300 transition after:absolute after:left-0.5 after:top-0.5 after:size-3 after:rounded-full after:bg-white after:transition peer-checked:bg-green-600 peer-checked:after:translate-x-3 peer-focus-visible:outline-2 peer-focus-visible:outline-brand-500" />
         <span className={photo.show ? 'text-green-700' : 'text-gray-500'}>{photo.show ? 'Show' : 'Hidden'}</span>
       </label>
+      {photo.type !== 'common' && ( // school photos have Show only
       <button
         type="button"
         onClick={() => onFlag(photo, { best: !photo.best })}
@@ -52,6 +53,7 @@ function Flags({ photo, onFlag }) {
       >
         {photo.best ? <MdStar className="size-5" /> : <MdStarBorder className="size-5" />}
       </button>
+      )}
     </div>
   )
 }
