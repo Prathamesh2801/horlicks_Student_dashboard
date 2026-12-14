@@ -18,7 +18,7 @@ export default function ClientVisitDetailPage() {
   const { user } = useAuth()
   const back = () => (window.history.state?.idx > 0 ? navigate(-1) : navigate('/client/visits'))
 
-  if (error) return <EmptyState title="Couldn’t load this visit" text={error} />
+  if (error && !visit) return <EmptyState title="Couldn’t load this visit" text={error} />
   if (!visit) return <Spinner className="mx-auto mt-10 size-6 text-brand-700" />
   // Only approved visits are visible to the client.
   if (visit.review !== 'approved') return <EmptyState title="Visit not available" text="This school visit isn’t available." />

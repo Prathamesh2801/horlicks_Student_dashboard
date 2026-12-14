@@ -1,5 +1,5 @@
 export { default as CityChart } from './components/CityChart'
-export { Averages, default as KpiTiles } from './components/KpiTiles'
+export { default as SummarySections } from './components/SummarySections'
 export { default as VisitsMap } from './components/VisitsMap'
 export { default as VisitsTable } from './components/VisitsTable'
 export { VISIT_SORT } from './visitSort'

@@ -10,7 +10,7 @@ export default function VisitDetailPage() {
   const navigate = useNavigate()
   const { visit, error } = useVisit(id)
 
-  if (error) return <p className="text-red-600">{error}</p>
+  if (error && !visit) return <p className="text-red-600">{error}</p>
   if (!visit) return <Spinner className="mx-auto mt-10 size-6 text-brand-700" />
 
   return (

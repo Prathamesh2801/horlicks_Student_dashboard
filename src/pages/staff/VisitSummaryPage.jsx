@@ -7,7 +7,7 @@ export default function VisitSummaryPage() {
   const { id } = useParams()
   const { visit, error } = useVisit(id)
 
-  if (error) return <p className="pt-6 text-red-600">{error}</p>
+  if (error && !visit) return <p className="pt-6 text-red-600">{error}</p>
   if (!visit) return <Spinner className="mx-auto mt-10 size-6 text-brand-700" />
 
   return (

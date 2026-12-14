@@ -10,6 +10,7 @@ import CountCorrection from './CountCorrection'
 import AddPhotos from './AddPhotos'
 import ReviewCard from './ReviewCard'
 import SchoolLink from './SchoolLink'
+import { usePhotoFlags } from '../usePhotoFlags'
 import { useState } from 'react'
 import { Button } from '../../../components/ui'
 import { retryAiCount, setClientCommonPhotos, setClientPhotos } from '../../../services/api/visits.service'
@@ -71,29 +72,32 @@ function LocationCard({ visit }) {
 
 // Read-only visit view. admin = two-column desktop layout with the map; otherwise the staff phone summary.
 export default function VisitDetail({ visit, admin }) {
+  const flags = usePhotoFlags(visit)
   const head = visit.photos.filter((p) => p.type === 'headcount')
-  const normal = visit.photos.filter((p) => p.type !== 'headcount')
-  const [flagError, setFlagError] = useState(null)
+  const normal = flags.apply(visit.photos.filter((p) => p.type !== 'headcount'))
+  const [flagError, setFlagError] = useState(null) // Count again
+  const [lastFlag, setLastFlag] = useState('normal') // which section a "Not saved" message belongs to
 
   // Admin: Show = the client may see the photo; ★ Best = shown first. Best needs Show; hiding clears Best.
-  const flag = async (photo, change) => {
-    setFlagError(null)
+  const flag = (photo, change) => {
     const show = 'show' in change ? change.show : change.best || photo.show
     const best = 'best' in change ? change.best : show && photo.best
     const ids = (key, own) => normal.filter((p) => (p.id === photo.id ? own : p[key])).map((p) => p.id)
-    try {
-      await setClientPhotos(visit.id, ids('show', show), ids('best', best))
-    } catch (err) {
-      setFlagError(err.message)
-    }
+    setLastFlag('normal')
+    flags.run({ [photo.id]: { show, best } }, () => setClientPhotos(visit.id, ids('show', show), ids('best', best)))
   }
   // School photos (v1.30): Show is shared by every visit of the school.
-  const common = visit.commonPhotos ?? []
-  const flagCommon = async (photo, { show }) => {
-    setFlagError(null)
+  const common = flags.apply(visit.commonPhotos ?? [])
+  const flagCommon = (photo, { show }) => {
     const ids = common.filter((p) => (p.id === photo.id ? show : p.show)).map((p) => p.id)
-    await setClientCommonPhotos(visit.id, ids).catch((err) => setFlagError(err.message))
+    setLastFlag('common')
+    flags.run({ [photo.id]: { show } }, () => setClientCommonPhotos(visit.id, ids))
   }
+  const saveError = (section) => flags.error && lastFlag === section && (
+    <p role="alert" className="mb-2 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
+      Not saved: {flags.error}
+    </p>
+  )
   const [retrying, setRetrying] = useState(false)
   const retry = async () => {
     setRetrying(true)
@@ -153,6 +157,11 @@ export default function VisitDetail({ visit, admin }) {
           </Button>
         </div>
       )}
+      {flagError && (
+        <p role="alert" className="mb-2 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
+          {flagError}
+        </p>
+      )}
       {head.length ? <PhotoGrid photos={head} className="grid-cols-3" /> : <p className="text-sm text-gray-500">No headcount photos.</p>}
     </section>
   )
@@ -167,15 +176,12 @@ export default function VisitDetail({ visit, admin }) {
           </span>
         )}
       </h2>
-      {flagError && (
-        <p role="alert" className="mb-2 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
-          {flagError}
-        </p>
-      )}
+      {saveError('normal')}
       {normal.length ? (
         <PhotoGrid
           photos={normal}
           onFlag={admin ? flag : undefined}
+          busy={flags.busy}
           className={admin ? 'grid-cols-3 sm:grid-cols-4 xl:grid-cols-6' : 'grid-cols-4'}
         />
       ) : (
@@ -191,14 +197,16 @@ export default function VisitDetail({ visit, admin }) {
         {admin && (
           <span className="ml-1 text-sm font-normal text-gray-500">
             · shared by every visit of this school · {common.filter((p) => p.show).length} shown to client ·{' '}
-            <SchoolLink udise={visit.udise} base="/admin" />
+            <SchoolLink udise={visit.udise} base="/admin" refresh={visit.review} />
           </span>
         )}
       </h2>
+      {saveError('common')}
       {common.length ? (
         <PhotoGrid
           photos={common}
           onFlag={admin ? flagCommon : undefined}
+          busy={flags.busy}
           className={admin ? 'grid-cols-3 sm:grid-cols-4 xl:grid-cols-6' : 'grid-cols-4'}
         />
       ) : (

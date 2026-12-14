@@ -7,10 +7,9 @@ import { Card, EmptyState, Select, Spinner } from '../../components/ui'
 import { PERIODS, periodRange } from '../../constants/visit'
 import {
   AI_FILTERS,
-  Averages,
   CityChart,
-  KpiTiles,
   staffOptions,
+  SummarySections,
   TargetCard,
   useCampaign,
   VISIT_FILTERS,
@@ -19,6 +18,7 @@ import {
   VisitsTable,
 } from '../../features/monitoring'
 import { useAsync } from '../../hooks/useAsync'
+import { getDashboardSummary } from '../../services/api/dashboard.service'
 import { getCities, listVisits } from '../../services/api/visits.service'
 import { formatDate, formatTime } from '../../utils/format'
 
@@ -28,14 +28,23 @@ const periodLabel = ({ period, from, to }) =>
     ? `${from ? formatDate(from) : '…'} – ${to ? formatDate(to) : 'today'}`
     : PERIODS.find((p) => p.value === period)?.label
 
-// Admin home: campaign target + numbers for the chosen filters. Refreshes every minute.
+// Admin home: server summary (v1.32) for the period, campaign target, then the district chart and recent visits for all
+// the filters. Refreshes every minute.
 export default function DashboardPage() {
   const [params] = useSearchParams()
   const get = (k) => params.get(k) ?? FILTERS[k]
   const [city, period, from, to] = ['city', 'period', 'from', 'to'].map(get)
 
   const load = useCallback(() => listVisits({ city, ...periodRange(period, from, to) }), [city, period, from, to])
-  const { data, error, loading, refreshing, loadedAt, reload } = useAsync(load)
+  const { data, error, loading, refreshing, loadedAt, reload: reloadVisits } = useAsync(load)
+  // Summary: the server takes the period only (all districts).
+  const loadSummary = useCallback(() => getDashboardSummary(periodRange(period, from, to)), [period, from, to])
+  const summary = useAsync(loadSummary)
+  const reloadSummary = summary.reload
+  const reload = useCallback(() => {
+    reloadVisits()
+    reloadSummary()
+  }, [reloadVisits, reloadSummary])
   const campaign = useCampaign()
   useEffect(() => {
     const timer = setInterval(reload, 60000)
@@ -55,7 +64,7 @@ export default function DashboardPage() {
     <div className="space-y-5 sm:space-y-6">
       <PageHeader title="Dashboard" subtitle={`School activity across all districts${loadedAt ? ` · updated ${formatTime(loadedAt)}` : ''}`} />
 
-      <TableToolbar table={table} hideSearch onRefresh={reload} refreshing={refreshing}>
+      <TableToolbar table={table} hideSearch onRefresh={reload} refreshing={refreshing || summary.refreshing}>
         <PeriodFilter table={table} />
         <Select
           label="District"
@@ -80,29 +89,36 @@ export default function DashboardPage() {
         />
       </TableToolbar>
 
+      <SummarySections res={summary} district={city} scope={`${label} · all districts`} />
+      {(city || table.state.staff || table.state.ai) && (
+        <p className="-mt-2 text-xs text-gray-500">
+          The summary above follows the period only{city && ` (${city} is highlighted in the district table)`}. The other filters apply to the
+          chart and recent visits below.
+        </p>
+      )}
+
+      {campaign.progress ? (
+        <TargetCard data={campaign.progress} editTo="/admin/target" />
+      ) : (
+        !campaign.loading && (
+          <Card className="flex flex-wrap items-center gap-3 p-5">
+            <MdFlag className="size-6 text-brand-700" />
+            <p className="flex-1 text-sm text-gray-600">
+              No campaign target yet. Set a target for each district to track progress, run-rate and projected finish.
+            </p>
+            <Link to="/admin/target" className="text-sm font-semibold text-brand-700 hover:underline">
+              Set target →
+            </Link>
+          </Card>
+        )
+      )}
+
       {error && !data ? (
-        <EmptyState icon={MdCloudOff} title="Couldn’t load the dashboard" text={error} />
+        <EmptyState icon={MdCloudOff} title="Couldn’t load the visits" text={error} />
       ) : loading || !stats ? (
         <Spinner className="mx-auto mt-10 size-6 text-brand-700" />
       ) : (
         <>
-          <KpiTiles stats={stats} period={label} />
-          {campaign.progress ? (
-            <TargetCard data={campaign.progress} editTo="/admin/target" />
-          ) : (
-            !campaign.loading && (
-              <Card className="flex flex-wrap items-center gap-3 p-5">
-                <MdFlag className="size-6 text-brand-700" />
-                <p className="flex-1 text-sm text-gray-600">
-                  No campaign target yet. Set a target for each district to track progress, run-rate and projected finish.
-                </p>
-                <Link to="/admin/target" className="text-sm font-semibold text-brand-700 hover:underline">
-                  Set target →
-                </Link>
-              </Card>
-            )
-          )}
-          <Averages stats={stats} />
           <CityChart rows={stats.byCity} period={label} />
           <Card className="overflow-hidden">
             <div className="flex items-center justify-between px-5 py-4">

@@ -28,14 +28,15 @@ function AiPill({ photo, editable }) {
 }
 
 // Admin controls under a normal or school photo: "Show" to the client, ★ Best (first on the client visit page and in reports).
-function Flags({ photo, onFlag }) {
+function Flags({ photo, onFlag, busy }) {
   return (
     <div className="flex items-center justify-between px-2.5 py-2">
-      <label className="flex cursor-pointer items-center gap-2 text-xs font-semibold">
+      <label className={`flex items-center gap-2 text-xs font-semibold ${busy ? 'cursor-wait opacity-60' : 'cursor-pointer'}`}>
         <input
           type="checkbox"
           role="switch"
           checked={photo.show}
+          disabled={busy}
           onChange={(e) => onFlag(photo, { show: e.target.checked })}
           className="peer sr-only"
         />
@@ -46,6 +47,7 @@ function Flags({ photo, onFlag }) {
       <button
         type="button"
         onClick={() => onFlag(photo, { best: !photo.best })}
+        disabled={busy}
         className={`rounded p-0.5 ${photo.best ? 'text-amber-500' : 'text-gray-400 hover:text-amber-500'}`}
         aria-pressed={photo.best}
         aria-label="Best photo"
@@ -68,6 +70,7 @@ export default function PhotoGrid({
   pending = 0,
   label,
   onFlag,
+  busy, // a Show / Best save is running: toggles wait
   className = 'grid-cols-2 sm:grid-cols-3',
 }) {
   const [viewing, setViewing] = useState(null)
@@ -118,7 +121,7 @@ export default function PhotoGrid({
               )}
             </div>
             {onFlag ? (
-              <Flags photo={p} onFlag={onFlag} />
+              <Flags photo={p} onFlag={onFlag} busy={busy} />
             ) : (
               label && <p className="px-3 py-2 text-xs font-semibold text-gray-800">{label}</p>
             )}

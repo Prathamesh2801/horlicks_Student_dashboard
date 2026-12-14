@@ -7,7 +7,18 @@ export function useVisit(id) {
   const [visit, setVisit] = useState(null)
   const [error, setError] = useState(null)
 
-  const reload = useCallback(() => getVisit(id).then(setVisit, (e) => setError(e.message)), [id])
+  // error with a visit = a background refresh failed: keep showing the visit. Cleared by the next good load.
+  const reload = useCallback(
+    () =>
+      getVisit(id).then(
+        (v) => {
+          setVisit(v)
+          setError(null)
+        },
+        (e) => setError(e.message),
+      ),
+    [id],
+  )
 
   useEffect(() => {
     reload()

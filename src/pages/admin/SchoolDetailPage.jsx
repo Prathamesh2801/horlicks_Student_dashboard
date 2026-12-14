@@ -1,13 +1,13 @@
-import { useCallback, useState } from 'react'
+import { useCallback } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { MdChevronRight } from 'react-icons/md'
 import PageHeader from '../../components/common/PageHeader'
+import { StaleBanner } from '../../components/table'
 import { Badge, Card, Spinner } from '../../components/ui'
 import { AUDIT } from '../../constants/visit'
 import { VisitsTable } from '../../features/monitoring'
-import { PhotoGrid } from '../../features/visits'
+import { PhotoGrid, usePhotoFlags } from '../../features/visits'
 import { useAsync } from '../../hooks/useAsync'
-import { usePendingChanges } from '../../hooks/usePendingChanges'
 import { getSchool } from '../../services/api/catalogue.service'
 import { listVisits, setClientCommonPhotos } from '../../services/api/visits.service'
 import { formatDate, formatNumber } from '../../utils/format'
@@ -60,26 +60,26 @@ export default function SchoolDetailPage({ client }) {
     const visits = all.filter((v) => v.udise?.trim().toUpperCase() === udise.toUpperCase() && (!client || v.review === 'approved'))
     return { school, visits }
   }, [udise, client])
-  const { data, error, reload } = useAsync(load)
-  usePendingChanges(reload)
-  const [flagError, setFlagError] = useState(null)
+  // No reload on saved changes: the only change here is Show, shown at once by usePhotoFlags (a reload would fetch every visit again).
+  const { data, error, refreshing, reload } = useAsync(load)
+  const flags = usePhotoFlags(data)
   const back = () => (window.history.state?.idx > 0 ? navigate(-1) : navigate(client ? '/client/schools' : '/admin/schools'))
 
-  if (error && !data) return <p className="text-red-600">{error}</p>
+  if (error && !data) return <StaleBanner message={error} onRetry={reload} />
   if (!data) return <Spinner className="mx-auto mt-10 size-6 text-brand-700" />
   const { school, visits } = data
   if (!school) return <PageHeader title="School not found" subtitle={`No visits with UDISE code ${udise}.`} back={back} />
 
   // Shared by every visit of the school, so any visit's list will do.
-  const photos = visits[0]?.commonPhotos ?? []
-  const flag = async (photo, { show }) => {
-    setFlagError(null)
+  const photos = flags.apply(visits[0]?.commonPhotos ?? [])
+  const flag = (photo, { show }) => {
     const ids = photos.filter((p) => (p.id === photo.id ? show : p.show)).map((p) => p.id)
-    await setClientCommonPhotos(visits[0].id, ids).catch((err) => setFlagError(err.message))
+    flags.run({ [photo.id]: { show } }, () => setClientCommonPhotos(visits[0].id, ids))
   }
 
   return (
-    <div className="space-y-6">
+    <div className={`space-y-6 transition-opacity ${refreshing && !flags.busy ? 'opacity-70' : ''}`}>
+      {error && <StaleBanner message={error} onRetry={reload} />}
       <PageHeader
         title={school.schoolName}
         subtitle={[school.district, school.village, school.schoolType, `UDISE ${school.udise}`].filter(Boolean).join(' · ')}
@@ -131,13 +131,13 @@ export default function SchoolDetailPage({ client }) {
             </span>
           )}
         </h2>
-        {flagError && (
+        {flags.error && (
           <p role="alert" className="mb-2 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
-            {flagError}
+            Not saved: {flags.error}
           </p>
         )}
         {photos.length ? (
-          <PhotoGrid photos={photos} onFlag={client ? undefined : flag} className="grid-cols-3 sm:grid-cols-4 xl:grid-cols-6" />
+          <PhotoGrid photos={photos} onFlag={client ? undefined : flag} busy={flags.busy} className="grid-cols-3 sm:grid-cols-4 xl:grid-cols-6" />
         ) : (
           <p className="text-sm text-gray-500">
             No School Board or UDISE Code photo yet.{!client && ' Add one from any visit’s “Add photos” card.'}
