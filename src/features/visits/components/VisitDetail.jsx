@@ -9,8 +9,8 @@ import AuditCard from './AuditCard'
 import CountCorrection from './CountCorrection'
 import AddPhotos from './AddPhotos'
 import ReviewCard from './ReviewCard'
+import SchoolLink from './SchoolLink'
 import { useState } from 'react'
-import { Link } from 'react-router'
 import { Button } from '../../../components/ui'
 import { retryAiCount, setClientCommonPhotos, setClientPhotos } from '../../../services/api/visits.service'
 
@@ -191,9 +191,7 @@ export default function VisitDetail({ visit, admin }) {
         {admin && (
           <span className="ml-1 text-sm font-normal text-gray-500">
             · shared by every visit of this school · {common.filter((p) => p.show).length} shown to client ·{' '}
-            <Link to={`/admin/schools/${encodeURIComponent(visit.udise)}`} className="font-semibold text-brand-700 hover:underline">
-              School catalog →
-            </Link>
+            <SchoolLink udise={visit.udise} base="/admin" />
           </span>
         )}
       </h2>

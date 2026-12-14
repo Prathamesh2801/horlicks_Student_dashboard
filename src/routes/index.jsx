@@ -74,6 +74,8 @@ export const router = createHashRouter([
       { index: true, element: <ClientOverviewPage /> },
       { path: 'visits', element: <ClientVisitsPage /> },
       { path: 'visits/:id', element: <ClientVisitDetailPage /> },
+      { path: 'schools', element: <SchoolsPage client /> },
+      { path: 'schools/:udise', element: <SchoolDetailPage client /> },
       { path: 'map', element: <ClientMapPage /> },
     ],
   },

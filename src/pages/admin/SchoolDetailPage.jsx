@@ -1,95 +1,154 @@
 import { useCallback, useState } from 'react'
-import { useNavigate, useParams } from 'react-router'
+import { Link, useNavigate, useParams } from 'react-router'
+import { MdChevronRight } from 'react-icons/md'
 import PageHeader from '../../components/common/PageHeader'
-import { Card, Spinner } from '../../components/ui'
-import { findSchool, VisitsTable } from '../../features/monitoring'
+import { Badge, Card, Spinner } from '../../components/ui'
+import { AUDIT } from '../../constants/visit'
+import { VisitsTable } from '../../features/monitoring'
 import { PhotoGrid } from '../../features/visits'
 import { useAsync } from '../../hooks/useAsync'
 import { usePendingChanges } from '../../hooks/usePendingChanges'
+import { getSchool } from '../../services/api/catalogue.service'
 import { listVisits, setClientCommonPhotos } from '../../services/api/visits.service'
 import { formatDate, formatNumber } from '../../utils/format'
 
-function Stat({ label, value }) {
+function Stat({ label, value, sub }) {
   return (
     <Card className="p-4">
       <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">{label}</p>
       <p className="mt-1 text-2xl font-bold">{value}</p>
+      {sub && <p className="text-xs text-gray-500">{sub}</p>}
     </Card>
   )
 }
 
-// Admin: one school (UDISE code) of the School catalog: its shared School Board / UDISE Code photos and every visit.
-export default function SchoolDetailPage() {
+// Client / Auditor: the school's visits, without Ground Team or review details.
+function ClientVisitList({ visits }) {
+  return (
+    <ul className="divide-y divide-gray-100">
+      {visits.map((v) => {
+        const a = AUDIT[v.audit?.status ?? 'none']
+        return (
+          <li key={v.id}>
+            <Link to={`/client/visits/${v.id}`} className="flex items-center gap-3 px-4 py-3 hover:bg-brand-50">
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-semibold">{formatDate(v.date)}</p>
+                <p className="truncate text-xs text-gray-500">
+                  {v.classCategory ? `Class ${v.classCategory} · ` : ''}Student count {formatNumber(v.studentCount)} · Unique students{' '}
+                  {formatNumber(v.headcount)}
+                </p>
+              </div>
+              <Badge tone={a.tone}>{a.label}</Badge>
+              <MdChevronRight className="size-5 shrink-0 text-gray-400" />
+            </Link>
+          </li>
+        )
+      })}
+    </ul>
+  )
+}
+
+// One school of the School catalog: server totals (v1.31), the shared School Board / UDISE Code photos (v1.30) and every visit.
+// client = Client / Auditor: approved visits only, photos read only.
+export default function SchoolDetailPage({ client }) {
   const { udise } = useParams()
   const navigate = useNavigate()
-  // ponytail: loads all visits and picks this school's; ask the server for a udise filter if it gets slow.
-  const load = useCallback(() => listVisits(), [])
+  // ponytail: the visit list has no UDISE filter, so it loads all visits and keeps this school's; ask for `udise` on
+  // GET Staff/visit.php if it gets slow.
+  const load = useCallback(async () => {
+    const [school, all] = await Promise.all([getSchool(udise), listVisits()])
+    const visits = all.filter((v) => v.udise?.trim().toUpperCase() === udise.toUpperCase() && (!client || v.review === 'approved'))
+    return { school, visits }
+  }, [udise, client])
   const { data, error, reload } = useAsync(load)
   usePendingChanges(reload)
   const [flagError, setFlagError] = useState(null)
+  const back = () => (window.history.state?.idx > 0 ? navigate(-1) : navigate(client ? '/client/schools' : '/admin/schools'))
 
   if (error && !data) return <p className="text-red-600">{error}</p>
   if (!data) return <Spinner className="mx-auto mt-10 size-6 text-brand-700" />
-  const school = findSchool(data, udise)
-  const back = () => (window.history.state?.idx > 0 ? navigate(-1) : navigate('/admin/schools'))
-  if (!school)
-    return <PageHeader title="School not found" subtitle={`No visits with UDISE code ${udise}.`} back={back} />
+  const { school, visits } = data
+  if (!school) return <PageHeader title="School not found" subtitle={`No visits with UDISE code ${udise}.`} back={back} />
 
-  // Show is shared: the list goes with any visit of the school.
+  // Shared by every visit of the school, so any visit's list will do.
+  const photos = visits[0]?.commonPhotos ?? []
   const flag = async (photo, { show }) => {
     setFlagError(null)
-    const ids = school.commonPhotos.filter((p) => (p.id === photo.id ? show : p.show)).map((p) => p.id)
-    await setClientCommonPhotos(school.visits[0].id, ids).catch((err) => setFlagError(err.message))
+    const ids = photos.filter((p) => (p.id === photo.id ? show : p.show)).map((p) => p.id)
+    await setClientCommonPhotos(visits[0].id, ids).catch((err) => setFlagError(err.message))
   }
 
   return (
     <div className="space-y-6">
       <PageHeader
         title={school.schoolName}
-        subtitle={[school.district, school.village, `UDISE ${school.udise}`].filter(Boolean).join(' · ')}
+        subtitle={[school.district, school.village, school.schoolType, `UDISE ${school.udise}`].filter(Boolean).join(' · ')}
         back={back}
       />
-      {school.names.length > 1 && (
-        <p className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">
-          Names used on visits: {school.names.join(' · ')}
-        </p>
-      )}
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Stat label="Visits" value={formatNumber(school.visits.length)} />
-        <Stat label="Approved" value={`${formatNumber(school.approved)}${school.waiting ? ` · ${school.waiting} waiting` : ''}`} />
+        <Stat
+          label="Sessions"
+          value={formatNumber(school.sessions)}
+          sub={client ? `last on ${formatDate(school.lastDate)}` : `${school.review.waiting} waiting · ${school.review.rejected} rejected`}
+        />
         <Stat label="Student count" value={formatNumber(school.students)} />
-        <Stat label="Unique students" value={formatNumber(school.headcount)} />
+        <Stat label="Unique students (AI)" value={formatNumber(school.headcount)} sub="added up per session" />
+        <Stat label="Collateral count" value={formatNumber(school.collateral)} />
       </div>
+
+      <Card className="overflow-hidden">
+        <table className="w-full text-left text-sm">
+          <thead className="bg-page text-xs font-semibold uppercase tracking-wide text-gray-500">
+            <tr>
+              <th className="px-5 py-3">Class</th>
+              <th className="px-3 py-3">Sessions</th>
+              <th className="px-3 py-3">Students</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-gray-100">
+            {school.classes.map((c) => (
+              <tr key={c.label}>
+                <td className="px-5 py-2.5 font-semibold">{c.label}</td>
+                <td className="px-3 py-2.5">{c.sessions}</td>
+                <td className="px-3 py-2.5">{formatNumber(c.students)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <p className="border-t border-gray-100 px-5 py-2.5 text-xs text-gray-500">
+          Audit: {school.audit.approved} approved · {school.audit.none} not audited · {school.audit.rejected} rejected
+          {!client && school.staff.length > 0 && ` · Ground Team: ${school.staff.join(', ')}`}
+        </p>
+      </Card>
 
       <section>
         <h2 className="mb-2 font-bold">
-          School photos ({school.commonPhotos.length})
-          <span className="ml-1 text-sm font-normal text-gray-500">
-            · shared by every visit of this school · {school.commonPhotos.filter((p) => p.show).length} shown to client
-          </span>
+          School photos ({photos.length})
+          {!client && (
+            <span className="ml-1 text-sm font-normal text-gray-500">
+              · shared by every visit of this school · {photos.filter((p) => p.show).length} shown to client
+            </span>
+          )}
         </h2>
         {flagError && (
           <p role="alert" className="mb-2 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
             {flagError}
           </p>
         )}
-        {school.commonPhotos.length ? (
-          <PhotoGrid photos={school.commonPhotos} onFlag={flag} className="grid-cols-3 sm:grid-cols-4 xl:grid-cols-6" />
+        {photos.length ? (
+          <PhotoGrid photos={photos} onFlag={client ? undefined : flag} className="grid-cols-3 sm:grid-cols-4 xl:grid-cols-6" />
         ) : (
           <p className="text-sm text-gray-500">
-            No School Board or UDISE Code photo yet. Add one from any visit's “Add photos” card.
+            No School Board or UDISE Code photo yet.{!client && ' Add one from any visit’s “Add photos” card.'}
           </p>
         )}
       </section>
 
       <section>
-        <h2 className="mb-2 font-bold">
-          Visits ({school.visits.length})
-          <span className="ml-1 text-sm font-normal text-gray-500">· last on {formatDate(school.lastDate)}</span>
-        </h2>
+        <h2 className="mb-2 font-bold">Visits ({visits.length})</h2>
         <Card className="overflow-hidden">
-          <VisitsTable visits={school.visits} />
+          {client ? <ClientVisitList visits={visits} /> : <VisitsTable visits={visits} />}
         </Card>
       </section>
     </div>

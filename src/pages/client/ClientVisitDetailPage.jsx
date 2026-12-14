@@ -6,7 +6,7 @@ import PageHeader from '../../components/common/PageHeader'
 import { Card, EmptyState, Spinner } from '../../components/ui'
 import { clientVisitPhotos, PhotoGallery } from '../../features/monitoring'
 import { useAuth } from '../../features/auth'
-import { AuditCard, useVisit } from '../../features/visits'
+import { AuditCard, PhotoGrid, SchoolLink, useVisit } from '../../features/visits'
 import { formatDate, formatNumber, mapUrl } from '../../utils/format'
 
 // One school visit for the client: students reached, location and the photos shared with them (★ Best first).
@@ -103,6 +103,20 @@ export default function ClientVisitDetailPage() {
         <h2 className="mb-3 text-lg font-bold">Photos</h2>
         <PhotoGallery photos={photos} inVisit />
       </section>
+      {/* School Board / UDISE Code photos (v1.30): the server sends clients only the ones shared with them. */}
+      {visit.udise && (
+        <section>
+          <h2 className="mb-1 text-lg font-bold">School photos</h2>
+          <p className="mb-3 text-sm text-gray-500">
+            Same for every visit of this school · <SchoolLink udise={visit.udise} base="/client" />
+          </p>
+          {visit.commonPhotos.length ? (
+            <PhotoGrid photos={visit.commonPhotos} className="grid-cols-2 sm:grid-cols-4" />
+          ) : (
+            <p className="text-sm text-gray-500">No school photos yet.</p>
+          )}
+        </section>
+      )}
     </div>
   )
 }

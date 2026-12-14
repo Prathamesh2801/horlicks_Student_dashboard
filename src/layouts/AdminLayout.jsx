@@ -40,6 +40,7 @@ const CLIENT = {
   role: 'Client',
   nav: [
     { to: '/client', label: 'Overview', icon: MdDashboard, end: true },
+    { to: '/client/schools', label: 'School catalog', icon: MdSchool },
     { to: '/client/visits', label: 'Visits', icon: MdFormatListBulleted },
     { to: '/client/map', label: 'Map', icon: MdMap },
   ],

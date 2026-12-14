@@ -22,10 +22,11 @@ export const photoRows = (visits) => [
   // prettier-ignore
   ['Visit ID', 'Date', 'School', 'District', 'Photo', 'Category', 'Shown to client', '★ Best', 'Photo link', 'Latitude', 'Longitude', 'Accuracy (m)', 'Taken at', 'GPS from'],
   ...visits.flatMap((v) =>
-    v.photos.map((p) => {
+    // School photos (v1.30) are shared by the school, so they repeat on each of its visits.
+    [...v.photos, ...(v.commonPhotos ?? [])].map((p) => {
       const own = p.lat != null
       return [
-        v.id, v.date, v.schoolName, v.cityName, p.type === 'headcount' ? 'Headcount (AI)' : 'Normal', p.category,
+        v.id, v.date, v.schoolName, v.cityName, { headcount: 'Headcount (AI)', common: 'School (shared)' }[p.type] ?? 'Normal', p.category,
         p.show ? 'Yes' : 'No', p.best ? 'Yes' : '', { link: absolute(p.url), text: 'Open photo' },
         own ? p.lat : v.lat, own ? p.lng : v.lng, own ? p.accuracy : null, p.takenAt, own ? 'Photo' : 'Visit',
       ]
