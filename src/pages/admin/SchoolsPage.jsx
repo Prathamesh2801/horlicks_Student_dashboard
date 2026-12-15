@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Link, useNavigate, useSearchParams } from 'react-router'
+import { useNavigate, useSearchParams } from 'react-router'
 import { MdChevronRight } from 'react-icons/md'
 import ExportMenu from '../../components/common/ExportMenu'
 import PageHeader from '../../components/common/PageHeader'
@@ -198,8 +198,8 @@ export default function SchoolsPage({ client }) {
             <NoResults onClear={table.isFiltered ? table.reset : undefined} text={table.isFiltered ? undefined : 'No schools yet.'} />
           ) : (
             <div className={`transition-opacity ${refreshing ? 'opacity-60' : ''}`}>
-              {/* Every server column: the table scrolls sideways on smaller screens. */}
-              <div className="hidden overflow-x-auto md:block">
+              {/* Every server column: the table scrolls sideways on smaller screens, phones too. */}
+              <div className="overflow-x-auto">
                 <table className="w-full min-w-max text-left text-sm">
                   <Header columns={columns} table={table} />
                   <tbody className="divide-y divide-gray-100">
@@ -237,29 +237,6 @@ export default function SchoolsPage({ client }) {
                   </tbody>
                 </table>
               </div>
-              <ul className="divide-y divide-gray-100 md:hidden">
-                {table.rows.map((s) => (
-                  <li key={s.udise}>
-                    <Link to={link(s)} className="flex items-center gap-3 px-4 py-3 active:bg-brand-50">
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-semibold">{s.schoolName}</p>
-                        <p className="truncate text-xs text-gray-500">
-                          {s.district} · UDISE {s.udise} · {formatShortDate(s.lastDate)}
-                        </p>
-                        <p className="truncate text-xs text-gray-500">
-                          {s.sessions} session{s.sessions === 1 ? '' : 's'} · Class {s.classCategories.join(', ') || '—'} · Collateral{' '}
-                          {formatNumber(s.collateral)}
-                        </p>
-                      </div>
-                      <div className="text-right text-xs text-gray-500">
-                        <span className="block text-sm font-bold text-gray-900">{formatNumber(s.students)}</span>
-                        AI {formatNumber(s.headcount)}
-                      </div>
-                      <MdChevronRight className="size-5 shrink-0 text-gray-400" />
-                    </Link>
-                  </li>
-                ))}
-              </ul>
               <Pagination table={table} noun="schools" />
             </div>
           )}

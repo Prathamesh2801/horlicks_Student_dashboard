@@ -42,7 +42,8 @@ export default function ExportMenu({ filename, getRows, getSheets, sheet = 'Visi
   )
 
   return (
-    <div ref={ref} className="relative">
+    // ml-auto: stays at the right when its row wraps on phones, so the menu (which opens to the left) fits the screen.
+    <div ref={ref} className="relative ml-auto">
       <Button
         variant="secondary"
         onClick={() => setOpen((o) => !o)}
