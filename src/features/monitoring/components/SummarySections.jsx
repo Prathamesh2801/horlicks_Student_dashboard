@@ -6,6 +6,7 @@ import {
   MdGroups,
   MdHourglassTop,
   MdSchool,
+  MdSensors,
   MdVerified,
 } from 'react-icons/md'
 import { LoadError, StaleBanner } from '../../../components/table'
@@ -126,6 +127,7 @@ function ClassTable({ s }) {
 function DistrictTable({ s, client, district }) {
   const [all, setAll] = useState(false)
   const active = s.districts.filter((d) => d.sessions)
+  const auditSessions = s.districts.some((d) => d.auditSessions != null) // server v1.34+
   const rows = all ? s.districts : active
   const th = 'border-b border-gray-200 px-3 py-2.5 leading-tight'
   const totals = (f) => formatNumber(s.districts.reduce((n, d) => n + f(d), 0))
@@ -157,6 +159,7 @@ function DistrictTable({ s, client, district }) {
               ))}
               <th rowSpan={2} className={`${th} w-20 text-right`}>Total sessions</th>
               <th rowSpan={2} className={`${th} text-right`}>Students</th>
+              {auditSessions && <th rowSpan={2} className={`${th} w-28 text-right`}>Audit-approved sessions</th>}
               <th rowSpan={2} className={`${th} w-28 pr-5 text-right`}>Audit-approved students</th>
             </tr>
             <tr>
@@ -177,12 +180,13 @@ function DistrictTable({ s, client, district }) {
                 ])}
                 <td className={`${num} font-bold`}>{formatNumber(d.sessions)}</td>
                 <td className={`${num} font-semibold`}>{formatNumber(d.students)}</td>
+                {auditSessions && <td className={num}>{formatNumber(d.auditSessions)}</td>}
                 <td className={`${num} pr-5`}>{formatNumber(d.auditStudents)}</td>
               </tr>
             ))}
             {!rows.length && (
               <tr>
-                <td colSpan={client ? 10 : 11} className="px-5 py-6 text-center text-sm text-gray-500">
+                <td colSpan={12} className="px-5 py-6 text-center text-sm text-gray-500">
                   No sessions in this period.
                 </td>
               </tr>
@@ -198,6 +202,7 @@ function DistrictTable({ s, client, district }) {
               ])}
               <td className={num}>{totals((d) => d.sessions)}</td>
               <td className={num}>{totals((d) => d.students)}</td>
+              {auditSessions && <td className={num}>{totals((d) => d.auditSessions)}</td>}
               <td className={`${num} pr-5`}>{totals((d) => d.auditStudents)}</td>
             </tr>
           </tfoot>
@@ -215,14 +220,16 @@ export default function SummarySections({ res, client, district, scope }) {
   if (error && !s) return <LoadError message={error} onRetry={reload} />
   if (!s) return <Skeleton />
   const k = s.kpi
+  // For the Admin this equals Students reached, so only Client / Auditor get it. Never say here which visits it counts.
+  const live = client && k.liveStudents != null
   return (
     <div className={`space-y-5 transition-opacity sm:space-y-6 ${res.refreshing ? 'opacity-70' : ''}`}>
       {error && <StaleBanner message={error} onRetry={reload} />}
 
       <Group title="Reach" note={scope}>
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <div className={`grid gap-3 ${live ? 'sm:grid-cols-3 xl:grid-cols-5' : 'sm:grid-cols-2 xl:grid-cols-4'}`}>
           {/* Hero: the one number the dashboard leads with. */}
-          <div className="rounded-xl bg-brand-700 p-5 text-white sm:col-span-2">
+          <div className={`rounded-xl bg-brand-700 p-5 text-white ${live ? 'sm:col-span-3 xl:col-span-2' : 'sm:col-span-2'}`}>
             <p className="flex items-center gap-2 text-sm text-white/80">
               <MdGroups className="size-5" /> Students reached
             </p>
@@ -232,6 +239,9 @@ export default function SummarySections({ res, client, district, scope }) {
               (added up per session)
             </p>
           </div>
+          {live && (
+            <Tile label="Live students" value={k.liveStudents} sub="student count, all sessions held" icon={MdSensors} tone="bg-green-50 text-green-600" />
+          )}
           <Tile label="Schools covered" value={k.schools} sub="different UDISE codes" icon={MdSchool} tone="bg-accent-50 text-accent-600" />
           <Tile
             label="Sessions"

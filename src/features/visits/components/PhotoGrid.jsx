@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { motion } from 'framer-motion'
 import { MdAdd, MdDelete, MdGroups, MdImage, MdStar, MdStarBorder } from 'react-icons/md'
 import { Modal, Spinner } from '../../../components/ui'
+import { photoCategoryLabel } from '../../../constants/visit'
 
 // Placeholder tints for photos without a link, as in the design.
 const TINTS = ['bg-amber-100 text-amber-300', 'bg-blue-100 text-blue-300', 'bg-green-100 text-green-300']
@@ -111,7 +112,7 @@ export default function PhotoGrid({
               <AiPill photo={p} editable={editable} />
               {p.category && (
                 <span className="absolute bottom-2 left-2 max-w-[calc(100%-1rem)] truncate rounded-full bg-white/95 px-2.5 py-1 text-[11px] font-semibold text-gray-800 shadow-sm">
-                  {p.category}
+                  {photoCategoryLabel(p.category)}
                 </span>
               )}
               {onFlag && p.best && (

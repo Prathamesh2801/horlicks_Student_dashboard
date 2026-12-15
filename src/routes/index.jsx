@@ -77,6 +77,7 @@ export const router = createHashRouter([
       { path: 'schools', element: <SchoolsPage client /> },
       { path: 'schools/:udise', element: <SchoolDetailPage client /> },
       { path: 'map', element: <ClientMapPage /> },
+      { path: 'reports', element: <ReportsPage client /> },
     ],
   },
   { path: '*', element: <NotFoundPage /> },

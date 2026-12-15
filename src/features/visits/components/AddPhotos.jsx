@@ -1,10 +1,10 @@
 import { useState } from 'react'
 import { Button, Card, Input, Select } from '../../../components/ui'
-import { COMMON_PHOTO_CATEGORIES, PHOTO_CATEGORIES } from '../../../constants/visit'
+import { COMMON_PHOTO_CATEGORIES, PHOTO_CATEGORIES, photoCategoryLabel } from '../../../constants/visit'
 import { addPhotos } from '../../../services/api/visits.service'
 import { compressImage, geoStamp } from '../../../utils/compressImage'
 
-const toOption = (c) => ({ value: c, label: c })
+const toOption = (c) => ({ value: c, label: photoCategoryLabel(c) })
 const coord = (text, max) => {
   const n = Number(text)
   return text.trim() !== '' && Number.isFinite(n) && Math.abs(n) <= max ? n : null
@@ -34,7 +34,7 @@ export default function AddPhotos({ visit }) {
     try {
       const photos = await Promise.all(
         files.map(async (file) => {
-          const stamp = geoStamp({ lat, lng }, takenAt, { schoolName: visit.schoolName, city: visit.cityName }, category)
+          const stamp = geoStamp({ lat, lng }, takenAt, { schoolName: visit.schoolName, city: visit.cityName }, photoCategoryLabel(category))
           return { blob: await compressImage(file, { stamp }), lat, lng, takenAt }
         }),
       )

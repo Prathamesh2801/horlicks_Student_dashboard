@@ -43,6 +43,7 @@ const CLIENT = {
     { to: '/client/schools', label: 'School catalog', icon: MdSchool },
     { to: '/client/visits', label: 'Visits', icon: MdFormatListBulleted },
     { to: '/client/map', label: 'Map', icon: MdMap },
+    { to: '/client/reports', label: 'Reports', icon: MdLink },
   ],
 }
 

@@ -126,6 +126,7 @@ Patterns to keep:
 2. **Photos** (`VisitPhotosPage.jsx`):
    - **Normal photos:** choose a category first, then take the photo.
      - The categories are Reporting, Collateral, Activity, Gratification, Sample Distribution and Closing.
+     - School photos (optional, need a UDISE): "School Common Details" and UDISE Code Photo. The server's name for the first is still "School Board Photo"; use `photoCategoryLabel()` to show it and never rename the saved value (drafts upload by it).
      - Each photo is stamped with location, time, school and category, and its GPS meta is sent.
    - **Headcount · AI:** 5–6 class photos suggested; **at least 1 is required** to submit (normal photos are optional; the server only needs 1 photo in total).
    - **Upload button:** when the Admin's Settings switch is on, both tabs show **Take photo + Upload** (gallery). Off means camera only.
@@ -145,7 +146,7 @@ Patterns to keep:
   - Per photo: Show / ★ Best
 - **Other pages:** Map, Users, Target (per district), Reports (PDF, "Client version" by default, or "Internal"), Settings (3 switches: POC name, Contact number, Upload button).
 
-**Client:** read only, **approved visits only**, with no POC and no Ground Team data. Pages: Overview (KPIs, target by district, trend, charts), Visits (with Audit column and filter), Map, and Visit detail. The visit detail's "Visit details" card shows only UDISE code and Address (village, district).
+**Client:** read only, **approved visits only**, with no POC and no Ground Team data. Pages: Overview (KPIs, target by district, trend, charts), Visits (with Audit column and filter), Map, Reports (their own PDFs, and Excel / CSV without Ground Team, POC or review columns), and Visit detail. The Overview's "Live students" also counts pending visits (server v1.35); the screen must not say so. The visit detail's "Visit details" card shows only UDISE code and Address (village, district).
 
 **Auditor:** the client view, plus Approve / Reject on each visit's audit.
 - A remark is required to reject.

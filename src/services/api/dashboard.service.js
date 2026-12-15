@@ -20,6 +20,7 @@ export async function getDashboardSummary({ dateFrom, dateTo } = {}) {
   }))
   return {
     kpi: {
+      liveStudents: k.Live_Students ?? null, // v1.35, all executed visits for every role; null = older server
       schools: k.Total_Executed_Schools ?? 0,
       students: k.Total_Executed_Students_Manual ?? 0,
       studentsAI: k.Total_Executed_Students_AI ?? 0,
@@ -40,6 +41,7 @@ export async function getDashboardSummary({ dateFrom, dateTo } = {}) {
       classes: CLASS_KEYS.map((c) => ({ sessions: r[`Sessions_Class_${c}`] ?? 0, students: r[`Students_Class_${c}`] ?? 0 })),
       sessions: r.Total_Sessions ?? 0,
       students: r.Total_Executed_Students ?? 0,
+      auditSessions: r.Total_Auditor_Approved_Sessions ?? null, // v1.34; null = older server
       auditStudents: r.Total_Auditor_Approved_Students ?? 0,
     })),
   }

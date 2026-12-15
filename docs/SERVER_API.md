@@ -1,6 +1,6 @@
 # Server API reference: Horlicks School Tribes API
 
-> **Saved copy** of the server team's docs, taken **18 Nov 2026** (API **v1.5.0**). The app now uses **v1.32.0**; what changed and what's still needed is at the end ("Connected in the app").
+> **Saved copy** of the server team's docs, taken **18 Nov 2026** (API **v1.5.0**). The app now uses **v1.35.0**; what changed and what's still needed is at the end ("Connected in the app").
 > Live, always-current version: <http://192.168.1.88/long_term_project/Horlicks_School_Tribes/API/>
 > (it also has a *Try it* console). If this copy and the live page differ, **the live page wins**: update this file.
 
@@ -457,7 +457,7 @@ New protected endpoints include `function.php` and call `verifyTokenAndGetData()
 - [x] ~~Excel / PPT export~~: Excel and CSV are made in the browser; reports are shared as links (no PDF / PPT).
 - [ ] Production: **HTTPS** + public domain for the API (needed for installing the app and for phones on mobile data).
 
-### Connected in the app (server v1.32.0, 14 Dec 2026)
+### Connected in the app (server v1.35.0, 15 Dec 2026)
 
 | Feature | Server | App |
 |---|---|---|
@@ -486,8 +486,11 @@ New protected endpoints include `function.php` and call `verifyTokenAndGetData()
 | Common school photos (v1.30) | `common_photos[school_board][]` / `common_photos[udise_code][]` (+ `common_photos_meta[<key>][]`) on create and add-photos, need `udise`; `Common_Photos` on every visit (shared by all visits with that UDISE); `approved_common_image_ids` on PUT (complete list, school-wide) | Ground Team photos page: **School Board Photo** / **UDISE Code Photo** as an optional "School photos" group under the normal categories, only when the visit has a UDISE code (max 5 each, draft photo type `common`; left out on upload if the UDISE was removed). Admin visit page: **School photos** card with **Show** (school-wide, no ★), both categories in **Add photos**. Client / Auditor visit page: **School photos** section (only the shared ones). Excel Photos sheet: rows "School (shared)" |
 | School catalogue (v1.31) | `GET /catalogue.php` (`district`, `date_from`/`date_to`, `udise`, paging); one row per UDISE with sessions and students per class, manual + AI totals, collateral, `Admin_Status_Counts`, `Audit_Status_Counts`, `Visits_Without_UDISE`. Client / Auditor: approved visits only. `catalogue.service.js` | **School catalog** page for Admin (`/admin/schools`) and Client / Auditor (`/client/schools`): period + district filters, search, sort, totals, Excel/CSV export built in the app (Client export has no Ground Team or review columns; the server's `?format=csv` is not used). School page (`/schools/:udise`): server totals, class table, school photos (Show toggles for Admin) and the school's visits (`listVisits` filtered in the browser, no UDISE filter on the visit list). Visit pages link "School catalog · N sessions at this school"; UDISE in the Admin Visits table links to it |
 | Dashboard summary (v1.32) | `GET /Admin/dashboard.php` with `date_from` / `date_to` (all time if empty): `KPI_Cards`, `Sessions_By_Class`, `Sessions_By_District`. Open to Client / Auditor (approved visits only; their review numbers are 0). `dashboard.service.js` | `SummarySections` on the Admin **Dashboard** and the Client / Auditor **Overview**, following the page's period (the server has no district filter, so the chosen district is highlighted in the district table). Reach (Students reached hero, Schools covered, Sessions), Admin review schools (Admin only), Audit schools + students, Sessions by class (with share bars, grand total), Sessions by district (all class columns, totals, Ground Team count Admin only, "Show districts with no sessions"). Replaced the browser-calculated KPI tiles and averages. The Admin-only parts of the reply (Month, Recent_Visits, Targets, AI_Queue) are not used yet |
+| Client / Auditor reports (v1.33) | `Report/report.php` for Client and Auditor: approved visits only, their own reports, no POC; no `as_role` (another role is refused with 403) | **Reports** page at `/client/reports` (same page as the Admin's, `client` prop): PDF + Excel / CSV (own columns: no Ground Team, POC, review or AI details), never says "approved". Admin preview sends `as_role: Client` |
+| District audit sessions (v1.34) | `Sessions_By_District[].Total_Auditor_Approved_Sessions` | "Audit-approved sessions" column in Sessions by district (all roles; hidden on an older server) |
+| Live Students (v1.35) | `KPI_Cards.Live_Students`: student count of all Pending + Approved visits, same number for every role | "Live students" tile on the Client / Auditor Overview only (for the Admin it equals Students reached; hidden on an older server) |
 
 ### Still needed from the server (for this app)
 
-Nothing blocking (14 Dec 2026, v1.32.0). Nice to have: a `udise` filter on `GET Staff/visit.php` (the school page loads every visit to list one school's), and School Board / UDISE Code photo counts in `/catalogue.php` (for a "missing board photo" filter).
+Nothing blocking (15 Dec 2026, v1.35.0). Nice to have: a `udise` filter on `GET Staff/visit.php` (the school page loads every visit to list one school's), and School Board / UDISE Code photo counts in `/catalogue.php` (for a "missing board photo" filter).
 

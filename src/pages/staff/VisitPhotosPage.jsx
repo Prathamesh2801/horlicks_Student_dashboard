@@ -5,7 +5,7 @@ import { MdCloudDone, MdCloudOff, MdDeleteOutline, MdEdit, MdErrorOutline, MdGro
 import BottomBar from '../../components/common/BottomBar'
 import TopBar from '../../components/common/TopBar'
 import { Button, EmptyState, Modal, Spinner } from '../../components/ui'
-import { COMMON_PHOTO_CATEGORIES, MAX_COMMON_PHOTOS, MAX_PHOTOS, PHOTO_CATEGORIES, PHOTO_TYPES } from '../../constants/visit'
+import { COMMON_PHOTO_CATEGORIES, MAX_COMMON_PHOTOS, MAX_PHOTOS, PHOTO_CATEGORIES, PHOTO_TYPES, photoCategoryLabel } from '../../constants/visit'
 import { PhotoGrid, useDraft } from '../../features/visits'
 import { useGeolocation } from '../../hooks/useGeolocation'
 import { addPhoto, deleteDraft, deletePhoto, updateDraft } from '../../services/drafts/draftStore'
@@ -98,7 +98,7 @@ export default function VisitPhotosPage() {
   const max = common ? MAX_COMMON_PHOTOS : MAX_PHOTOS[tab]
   const full = used + adding[tab] >= max
   const categoryOk = tab !== 'normal' || (!!category && (schoolPhotos || !common)) // normal photos need a category before camera or upload
-  const kind = common ? category.replace(' Photo', '') : tab === 'normal' ? 'normal' : 'headcount'
+  const kind = common ? photoCategoryLabel(category).replace(' Photo', '') : tab === 'normal' ? 'normal' : 'headcount'
 
   const handleFiles = async (e) => {
     const room = max - used - adding[tab]
@@ -116,7 +116,7 @@ export default function VisitPhotosPage() {
     for (const file of files) {
       try {
         // Geo-tag printed on the image itself: coordinates, date/time, school.
-        const stamp = geoStamp(coords, new Date(), draft, cat)
+        const stamp = geoStamp(coords, new Date(), draft, photoCategoryLabel(cat))
         await addPhoto(id, {
           file: await compressImage(file, { stamp }),
           type,
@@ -261,7 +261,7 @@ export default function VisitPhotosPage() {
                   onClick={() => setCategory(c)}
                   className={`flex items-center justify-between gap-1 rounded-xl px-3 py-2.5 text-left text-sm font-semibold ring-1 transition ${on ? 'bg-brand-700 text-white ring-brand-700' : 'bg-white text-gray-800 ring-gray-300 hover:bg-brand-50'}`}
                 >
-                  {c}
+                  {photoCategoryLabel(c)}
                   {n > 0 && <span className={`rounded-full px-1.5 text-[11px] ${on ? 'bg-white/25' : 'bg-gray-200'}`}>{n}</span>}
                 </button>,
               ]
@@ -282,7 +282,7 @@ export default function VisitPhotosPage() {
       {/* Admin setting "Upload button" adds gallery upload next to the camera, on both tabs. */}
       <div className={`mt-3 grid gap-3 ${canUpload ? 'grid-cols-2' : 'grid-cols-1'}`}>
         <Button onClick={() => cameraRef.current.click()} size="lg" disabled={full || !categoryOk}>
-          <MdPhotoCamera className="size-5" /> {canUpload ? 'Take photo' : !categoryOk ? 'Choose a category first' : tab === 'normal' ? `Take photo · ${category}` : 'Take photo'}
+          <MdPhotoCamera className="size-5" /> {canUpload ? 'Take photo' : !categoryOk ? 'Choose a category first' : tab === 'normal' ? `Take photo · ${photoCategoryLabel(category)}` : 'Take photo'}
         </Button>
         {canUpload && (
           <Button variant="secondary" onClick={() => uploadRef.current.click()} size="lg" disabled={full || !categoryOk}>

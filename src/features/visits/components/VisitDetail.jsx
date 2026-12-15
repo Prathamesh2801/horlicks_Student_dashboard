@@ -210,7 +210,7 @@ export default function VisitDetail({ visit, admin }) {
           className={admin ? 'grid-cols-3 sm:grid-cols-4 xl:grid-cols-6' : 'grid-cols-4'}
         />
       ) : (
-        <p className="text-sm text-gray-500">No School Board or UDISE Code photo yet.</p>
+        <p className="text-sm text-gray-500">No School Common Details or UDISE Code photo yet.</p>
       )}
     </section>
   )

@@ -143,7 +143,7 @@ export default function SchoolDetailPage({ client }) {
           <PhotoGrid photos={photos} onFlag={client ? undefined : flag} busy={flags.busy} className="grid-cols-3 sm:grid-cols-4 xl:grid-cols-6" />
         ) : (
           <p className="text-sm text-gray-500">
-            No School Board or UDISE Code photo yet.{!client && ' Add one from any visit’s “Add photos” card.'}
+            No School Common Details or UDISE Code photo yet.{!client && ' Add one from any visit’s “Add photos” card.'}
           </p>
         )}
       </section>

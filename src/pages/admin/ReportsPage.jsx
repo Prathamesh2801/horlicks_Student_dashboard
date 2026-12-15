@@ -6,6 +6,7 @@ import PageHeader from '../../components/common/PageHeader'
 import { LoadError, NoResults, Pagination, PeriodFilter, TableSkeleton, TableToolbar, useTableState } from '../../components/table'
 import { Badge, Button, Card, Select, Spinner } from '../../components/ui'
 import { periodRange } from '../../constants/visit'
+import { useAuth } from '../../features/auth'
 import { AI_FILTERS, staffOptions, VISIT_SORT, visitMatches, visitRows, visitSheets } from '../../features/monitoring'
 import { useAsync } from '../../hooks/useAsync'
 import { usePendingChanges } from '../../hooks/usePendingChanges'
@@ -54,8 +55,12 @@ function useApprovedVisits(city, period, from, to) {
   return useAsync(load)
 }
 
-// Admin: choose visits → the server builds a PDF → download it and share the file.
-export default function ReportsPage() {
+// Choose visits → the server builds a PDF → open it or share its link.
+// client = Client / Auditor (v1.33): their own reports, PDF and Excel / CSV without Ground Team, POC or review data, and never the word "approved"
+// (the server gives them approved visits only). An Admin previewing the client view gets the Client version.
+export default function ReportsPage({ client }) {
+  const { user } = useAuth()
+  const preview = client && user.role === 'admin'
   const [params] = useSearchParams()
   const get = (k) => params.get(k) ?? FILTERS[k]
   const [city, period, from, to] = ['city', 'period', 'from', 'to'].map(get)
@@ -67,7 +72,7 @@ export default function ReportsPage() {
     filters: FILTERS,
     defaultSort: '-date',
     sortValue: VISIT_SORT,
-    searchText: (v) => `${v.schoolName} ${v.staffName}`,
+    searchText: (v) => (client ? `${v.schoolName} ${v.cityName}` : `${v.schoolName} ${v.staffName}`),
     matches: visitMatches,
   })
   const [cities, setCities] = useState([])
@@ -82,7 +87,7 @@ export default function ReportsPage() {
   const excelSheets = async () => {
     const fresh = await listVisits({ city, ...periodRange(period, from, to) }).catch(() => [])
     const byId = new Map(fresh.map((v) => [v.id, v]))
-    return visitSheets(chosen.map((v) => byId.get(v.id) ?? v))
+    return visitSheets(chosen.map((v) => byId.get(v.id) ?? v), client)
   }
   const toggle = (id) =>
     setTicked((s) => {
@@ -97,9 +102,12 @@ export default function ReportsPage() {
   const [forClient, setForClient] = useState(true) // Client version (to share) or Internal
   const [job, setJob] = useState(null) // { report, error } for the PDF being made
   const reports = useAsync(listReports)
+  const reportRows = preview ? reports.data?.filter((r) => r.viewAs === 'Client') : reports.data
   const busy = Boolean(job && !job.error && job.report?.status !== 'ready' && job.report?.status !== 'failed')
   const tooMany = chosen.length > REPORT_MAX_VISITS
 
+  // The server's reason can name the review status, which the client must not see.
+  const reason = (text) => (client && /approv/i.test(text) ? 'Some of these visits are no longer available. Refresh the list and try again.' : text)
   const follow = async (start) => {
     setJob({ report: null })
     try {
@@ -107,35 +115,37 @@ export default function ReportsPage() {
       setJob({ report })
       reports.reload()
       report = await waitForReport(report.id, (r) => setJob({ report: r }))
-      setJob({ report, error: report.status === 'failed' ? report.error || 'The server couldn’t make the PDF.' : null })
+      setJob({ report, error: report.status === 'failed' ? reason(report.error || 'The server couldn’t make the PDF.') : null })
     } catch (err) {
-      setJob({ report: null, error: err.message })
+      setJob({ report: null, error: reason(err.message) })
     }
     reports.reload()
   }
+  // Client / Auditor: the server uses their own role (sending another one is refused).
+  const asRole = preview || (!client && forClient) ? 'Client' : undefined
   const generate = () =>
     follow(() =>
       createReport(
         chosen.map((v) => v.id),
-        forClient ? 'Client' : undefined,
+        asRole,
       ),
     ) // in the table's order
   const retry = (id) => follow(() => retryReport(id))
 
   return (
     <div className="space-y-5">
-      <PageHeader title="Reports" subtitle="Pick the visits, make a PDF and share its link with the client (WhatsApp, email…)." />
+      <PageHeader title="Reports" subtitle={`Pick the visits, make a PDF and share its link${client ? '' : ' with the client'} (WhatsApp, email…).`} />
 
       <Card className="overflow-hidden">
         <div className="space-y-3 p-5 pb-3">
           <div className="flex flex-wrap items-start gap-3">
             <div className="mr-auto">
               <h2 className="font-bold">1 · Choose visits</h2>
-              <p className="text-xs text-gray-500">Only approved visits can be added to a report</p>
+              {!client && <p className="text-xs text-gray-500">Only approved visits can be added to a report</p>}
             </div>
             <ExportMenu
               filename={`report-visits-${todayISO()}`}
-              getRows={() => visitRows(chosen)}
+              getRows={() => visitRows(chosen, client)}
               getSheets={excelSheets}
               excelText="One sheet per class (1–3, 4–6, 7–9): visits with their photos"
               count={chosen.length}
@@ -143,7 +153,7 @@ export default function ReportsPage() {
               disabled={!chosen.length}
             />
           </div>
-          <TableToolbar table={table} placeholder="Search school or Ground Team" onRefresh={reload} refreshing={refreshing}>
+          <TableToolbar table={table} placeholder={client ? 'Search school or district' : 'Search school or Ground Team'} onRefresh={reload} refreshing={refreshing}>
             <PeriodFilter table={table} />
             <Select
               label="District"
@@ -152,20 +162,20 @@ export default function ReportsPage() {
               onChange={(e) => table.set({ city: e.target.value })}
               options={cities.map((c) => ({ value: c, label: c }))}
             />
-            <Select
+            {!client && <Select
               label="Ground Team"
               placeholder="All Ground Team"
               value={table.state.staff}
               onChange={(e) => table.set({ staff: e.target.value })}
               options={staffOptions(data)}
-            />
-            <Select
+            />}
+            {!client && <Select
               label="AI count"
               placeholder="All AI results"
               value={table.state.ai}
               onChange={(e) => table.set({ ai: e.target.value })}
               options={AI_FILTERS}
-            />
+            />}
           </TableToolbar>
           <div
             role="radiogroup"
@@ -173,7 +183,7 @@ export default function ReportsPage() {
             className="inline-grid grid-cols-2 gap-1 rounded-xl bg-gray-100 p-1 text-sm font-semibold"
           >
             {[
-              ['all', `All approved visits · ${formatNumber(table.total)}`],
+              ['all', `All ${client ? '' : 'approved '}visits · ${formatNumber(table.total)}`],
               ['ticked', 'Only the visits I tick'],
             ].map(([m, text]) => (
               <button
@@ -196,7 +206,13 @@ export default function ReportsPage() {
         ) : table.total === 0 ? (
           <NoResults
             onClear={table.isFiltered ? table.reset : undefined}
-            text={table.isFiltered ? undefined : 'No approved visits in this period. Approve visits on the Visits page first.'}
+            text={
+              table.isFiltered
+                ? undefined
+                : client
+                  ? 'No school visits in this period.'
+                  : 'No approved visits in this period. Approve visits on the Visits page first.'
+            }
           />
         ) : (
           <>
@@ -219,9 +235,10 @@ export default function ReportsPage() {
                     <th className="px-3 py-3">Date</th>
                     <th className="px-3 py-3">School</th>
                     <th className="px-3 py-3">District</th>
-                    <th className="px-3 py-3">Ground Team</th>
+                    <th className="px-3 py-3">Class</th>
+                    {!client && <th className="px-3 py-3">Ground Team</th>}
                     <th className="px-3 py-3">Students</th>
-                    <th className="px-3 py-3">Photos shown</th>
+                    <th className="px-3 py-3">{client ? 'Photos' : 'Photos shown'}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-100">
@@ -240,7 +257,8 @@ export default function ReportsPage() {
                       <td className="whitespace-nowrap px-3 py-2.5">{formatShortDate(v.date)}</td>
                       <td className="px-3 py-2.5 font-semibold">{v.schoolName}</td>
                       <td className="px-3 py-2.5">{v.cityName}</td>
-                      <td className="px-3 py-2.5">{v.staffName}</td>
+                      <td className="whitespace-nowrap px-3 py-2.5">{v.classCategory ?? '—'}</td>
+                      {!client && <td className="px-3 py-2.5">{v.staffName}</td>}
                       <td className="px-3 py-2.5">{formatNumber(v.headcount)}</td>
                       <td className="px-3 py-2.5">{v.photos.filter((p) => p.show).length}</td>
                     </tr>
@@ -251,7 +269,7 @@ export default function ReportsPage() {
             <div className="flex flex-wrap items-center justify-between gap-2 border-t border-gray-100 px-5 py-3 text-sm">
               <b>
                 {formatNumber(chosen.length)} visits selected · {formatNumber(chosen.reduce((s, v) => s + (v.headcount ?? 0), 0))} students
-                · {formatNumber(chosen.reduce((s, v) => s + v.photos.filter((p) => p.show).length, 0))} photos shown
+                · {formatNumber(chosen.reduce((s, v) => s + v.photos.filter((p) => p.show).length, 0))} photos{!client && ' shown'}
               </b>
             </div>
             <Pagination table={table} noun="visits" />
@@ -265,12 +283,14 @@ export default function ReportsPage() {
             <h2 className="font-bold">2 · Generate PDF</h2>
             <p className="text-xs text-gray-500">
               Summary, then each visit with its details and photos (★ Best first). Up to {REPORT_MAX_VISITS} visits per PDF.
-              {forClient
+              {client
+                ? ''
+                : forClient
                 ? ' Client version: ready to share — approved photos only, no POC name or phone, no staff names.'
                 : ' Internal: includes POC name and phone and who approved — don’t send it to the client.'}
             </p>
           </div>
-          <div
+          {!client && <div
             role="radiogroup"
             aria-label="Who is the PDF for"
             className="inline-grid grid-cols-2 gap-1 rounded-xl bg-gray-100 p-1 text-sm font-semibold"
@@ -290,7 +310,7 @@ export default function ReportsPage() {
                 {text}
               </button>
             ))}
-          </div>
+          </div>}
           <Button onClick={generate} disabled={!chosen.length || tooMany || busy}>
             <MdPictureAsPdf className="size-5" /> Generate PDF · {formatNumber(chosen.length)} visits
           </Button>
@@ -330,9 +350,9 @@ export default function ReportsPage() {
         <h2 className="px-5 pt-5 font-bold">Generated reports</h2>
         {reports.error && !reports.data ? (
           <LoadError message={reports.error} onRetry={reports.reload} />
-        ) : !reports.data ? (
+        ) : !reportRows ? (
           <TableSkeleton />
-        ) : !reports.data.length ? (
+        ) : !reportRows.length ? (
           <p className="px-5 pb-6 pt-2 text-sm text-gray-500">No reports yet.</p>
         ) : (
           <div className="mt-3 overflow-x-auto">
@@ -348,23 +368,23 @@ export default function ReportsPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
-                {reports.data.map((r) => (
+                {reportRows.map((r) => (
                   <tr key={r.id}>
                     <td className="px-5 py-3 font-semibold">
                       #{r.id}
-                      {r.viewAs && (
+                      {!client && r.viewAs && (
                         <Badge tone={r.viewAs === 'Admin' ? 'amber' : 'green'} className="ml-2">
                           {r.viewAs === 'Admin' ? 'Internal' : `${r.viewAs} version`}
                         </Badge>
                       )}
-                      {r.by && <span className="block text-xs font-normal text-gray-500">by {r.by}</span>}
+                      {!client && r.by && <span className="block text-xs font-normal text-gray-500">by {r.by}</span>}
                     </td>
                     <td className="px-3 py-3">{formatNumber(r.visits)}</td>
                     <td className="px-3 py-3">{r.pages ? `${r.pages} pages · ${sizeText(r.size)}` : '—'}</td>
                     <td className="px-3 py-3">{formatDateTime(r.createdAt)}</td>
                     <td className="px-3 py-3">
                       <Badge tone={REPORT_STATUS[r.status][0]}>{REPORT_STATUS[r.status][1]}</Badge>
-                      {r.status === 'failed' && r.error && <span className="block max-w-56 text-xs text-gray-500">{r.error}</span>}
+                      {!client && r.status === 'failed' && r.error && <span className="block max-w-56 text-xs text-gray-500">{r.error}</span>}
                     </td>
                     <td className="px-5 py-3">
                       {r.status === 'ready' && r.url ? (
@@ -387,8 +407,8 @@ export default function ReportsPage() {
           </div>
         )}
         <p className="px-5 py-3 text-xs text-gray-500">
-          Anyone with a PDF link can open that PDF, so share it only with the right people. Send the client only “Client version” PDFs;
-          “Internal” PDFs include the POC name and phone.
+          Anyone with a PDF link can open that PDF, so share it only with the right people.
+          {!client && ' Send the client only “Client version” PDFs; “Internal” PDFs include the POC name and phone.'}
         </p>
       </Card>
     </div>
