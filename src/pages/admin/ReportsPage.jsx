@@ -6,7 +6,7 @@ import PageHeader from '../../components/common/PageHeader'
 import { LoadError, NoResults, Pagination, PeriodFilter, TableSkeleton, TableToolbar, useTableState } from '../../components/table'
 import { Badge, Button, Card, Select, Spinner } from '../../components/ui'
 import { periodRange } from '../../constants/visit'
-import { AI_FILTERS, photoRows, staffOptions, VISIT_SORT, visitMatches, visitRows } from '../../features/monitoring'
+import { AI_FILTERS, staffOptions, VISIT_SORT, visitMatches, visitRows, visitSheets } from '../../features/monitoring'
 import { useAsync } from '../../hooks/useAsync'
 import { usePendingChanges } from '../../hooks/usePendingChanges'
 import { createReport, listReports, REPORT_MAX_VISITS, retryReport, waitForReport } from '../../services/api/reports.service'
@@ -78,6 +78,12 @@ export default function ReportsPage() {
   const [ticked, setTicked] = useState(() => new Set())
   const all = table.state.mode === 'all'
   const chosen = useMemo(() => (table.filtered ?? []).filter((v) => all || ticked.has(v.id)), [table.filtered, all, ticked])
+  // The server's photo links expire (about an hour after loading), so the Excel file gets newly loaded ones.
+  const excelSheets = async () => {
+    const fresh = await listVisits({ city, ...periodRange(period, from, to) }).catch(() => [])
+    const byId = new Map(fresh.map((v) => [v.id, v]))
+    return visitSheets(chosen.map((v) => byId.get(v.id) ?? v))
+  }
   const toggle = (id) =>
     setTicked((s) => {
       const n = new Set(s)
@@ -130,7 +136,8 @@ export default function ReportsPage() {
             <ExportMenu
               filename={`report-visits-${todayISO()}`}
               getRows={() => visitRows(chosen)}
-              getPhotoRows={() => photoRows(chosen)}
+              getSheets={excelSheets}
+              excelText="One sheet per class (1–3, 4–6, 7–9): visits with their photos"
               count={chosen.length}
               noun="selected visits"
               disabled={!chosen.length}

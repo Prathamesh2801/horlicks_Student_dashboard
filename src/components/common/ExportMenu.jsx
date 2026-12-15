@@ -5,8 +5,8 @@ import { downloadCsv } from '../../utils/downloadCsv'
 import { downloadXlsx } from '../../utils/downloadXlsx'
 
 // "Export ▾" with Excel (.xlsx) and CSV. getRows() returns [header, ...rows] for what is shown (current filters).
-// getPhotoRows (optional): adds a "Photos" sheet to the Excel file (one row per photo: link + GPS).
-export default function ExportMenu({ filename, getRows, getPhotoRows, count, noun = 'rows', disabled }) {
+// getSheets (optional, may be async): [{ name, rows }] for the Excel file instead (see toExcelSheets for links, merged cells and styles).
+export default function ExportMenu({ filename, getRows, getSheets, sheet = 'Visits', excelText, count, noun = 'rows', disabled }) {
   const [open, setOpen] = useState(false)
   const [busy, setBusy] = useState(false)
   const ref = useRef(null)
@@ -27,11 +27,7 @@ export default function ExportMenu({ filename, getRows, getPhotoRows, count, nou
     setOpen(false)
     setBusy(true)
     try {
-      if (kind === 'xlsx')
-        await downloadXlsx(`${filename}.xlsx`, [
-          { name: 'Visits', rows: getRows() },
-          ...(getPhotoRows ? [{ name: 'Photos', rows: getPhotoRows() }] : []),
-        ])
+      if (kind === 'xlsx') await downloadXlsx(`${filename}.xlsx`, getSheets ? await getSheets() : [{ name: sheet, rows: getRows() }])
       else downloadCsv(`${filename}.csv`, getRows())
     } finally {
       setBusy(false)
@@ -59,7 +55,7 @@ export default function ExportMenu({ filename, getRows, getPhotoRows, count, nou
       </Button>
       {open && (
         <div role="menu" className="absolute right-0 z-50 mt-2 w-64 overflow-hidden rounded-xl bg-white shadow-xl ring-1 ring-gray-200">
-          {item('xlsx', 'Excel (.xlsx)', getPhotoRows ? 'Visits sheet + Photos sheet (photo links, GPS)' : 'Formatted sheet, one row per visit')}
+          {item('xlsx', 'Excel (.xlsx)', excelText ?? `Formatted sheet, one row per ${noun.replace(/s$/, '')}`)}
           <div className="border-t border-gray-100" />
           {item('csv', 'CSV (.csv)', 'Plain data for any tool')}
           <p className="border-t border-gray-100 px-4 py-2.5 text-xs text-gray-500">

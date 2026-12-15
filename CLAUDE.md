@@ -135,7 +135,7 @@ Patterns to keep:
 
 **Admin** (desktop):
 - **Dashboard:** KPIs, district target card, visits by district chart, recent visits.
-- **Visits:** filters (incl. Audit), Approve, and Excel/CSV export. The table has an Audit column (status + remark).
+- **Visits:** filters (incl. Audit), and Approve (no export here; it is on Reports). The table has an Audit column (status + remark).
 - **Filter bar** (`TableToolbar`, shared by every list page): search + Refresh, then a grid of labelled filters (2 columns on phones, up to 6 on wide screens). Filter selects use `label=`, not a fixed width.
 - **Visit detail:**
   - HeadcountSummary
@@ -172,7 +172,8 @@ Admins can open the client view as "Preview client view".
 - The admin also sees "+ N waiting for review".
 
 **Exports and reports**
-- Excel export has two sheets: Visits, and Photos (photo link, lat/lng, accuracy, time). This is available on Visits and Reports.
+- The visits Excel export is on Reports only. It has one sheet per class category (1–3, 4–6, 7–9, plus "No class category" if needed), with each visit's photos beside it, one per row (photo link, lat/lng, accuracy, time).
+- S3 photo links are signed and expire (`S3_URL_EXPIRY`, server default 1 hour), so links in a saved Excel file stop working after that.
 - Reports are server-built PDFs (max 50 visits). There are no shareable report pages and no PPT.
 
 **Other**

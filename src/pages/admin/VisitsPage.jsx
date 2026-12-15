@@ -1,16 +1,15 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { MdDoneAll } from 'react-icons/md'
-import ExportMenu from '../../components/common/ExportMenu'
 import PageHeader from '../../components/common/PageHeader'
 import { LoadError, NoResults, Pagination, PeriodFilter, RefreshBar, StaleBanner, TableSkeleton, TableToolbar, useTableState } from '../../components/table'
 import { Button, Card, Select } from '../../components/ui'
 import { AUDIT_FILTERS, periodRange, REVIEW, REVIEW_FILTERS } from '../../constants/visit'
-import { AI_FILTERS, photoRows, staffOptions, VISIT_FILTERS, VISIT_SORT, visitMatches, visitRows, VisitsTable } from '../../features/monitoring'
+import { AI_FILTERS, staffOptions, VISIT_FILTERS, VISIT_SORT, visitMatches, VisitsTable } from '../../features/monitoring'
 import { useAsync } from '../../hooks/useAsync'
 import { usePendingChanges } from '../../hooks/usePendingChanges'
 import { getCities, listVisits, reviewVisits } from '../../services/api/visits.service'
-import { formatNumber, formatTime, todayISO } from '../../utils/format'
+import { formatNumber, formatTime } from '../../utils/format'
 
 // Phones have no column headers, so sorting is a menu there.
 const SORT_OPTIONS = [
@@ -82,16 +81,13 @@ export default function VisitsPage() {
             : `${formatNumber(table.total)} visit${table.total === 1 ? '' : 's'} · ${formatNumber(counts.approved)} approved · ${formatNumber(counts.waiting)} waiting for review${loadedAt ? ` · updated ${formatTime(loadedAt)}` : ''}`
         }
         action={
-          <div className="flex flex-wrap gap-2">
-            {table.state.review === 'waiting' && waitingShown.length > 0 && (
-              <Button onClick={approveShown} loading={!!approving}>
-                <MdDoneAll className="size-5" />{' '}
-                {approving ? `Approving ${approving.done} of ${approving.total}…` : `Approve ${formatNumber(waitingShown.length)}`}
-              </Button>
-            )}
-            <ExportMenu filename={`visits-${todayISO()}`} getRows={() => visitRows(table.filtered)}
-              getPhotoRows={() => photoRows(table.filtered)} count={table.total} noun="visits" disabled={!table.total} />
-          </div>
+          table.state.review === 'waiting' &&
+          waitingShown.length > 0 && (
+            <Button onClick={approveShown} loading={!!approving}>
+              <MdDoneAll className="size-5" />{' '}
+              {approving ? `Approving ${approving.done} of ${approving.total}…` : `Approve ${formatNumber(waitingShown.length)}`}
+            </Button>
+          )
         }
       />
 

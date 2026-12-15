@@ -152,6 +152,7 @@ export default function SchoolsPage({ client }) {
             getRows={() => exportRows(rows, columns)}
             count={table.total}
             noun="schools"
+            sheet="Schools"
             disabled={!table.total}
           />
         }
